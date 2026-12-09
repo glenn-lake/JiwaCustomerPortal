@@ -125,6 +125,26 @@ public abstract class CustomerPageBase : ComponentBase
         return default;
     }
 
+    // For AutoQuery list routes, which are GET only.
+    protected async Task<TResponse?> QueryAPI<TResponse>(IReturn<TResponse> requestDTO)
+    {
+        apiRequestInProgressCount++;
+        try
+        {
+            return await JiwaAPI.GetAsync(requestDTO, WebPortalUserSessionStateContainer.WebPortalUserSession?.Id, null);
+        }
+        catch (Exception ex)
+        {
+            APIException(ex);
+        }
+        finally
+        {
+            apiRequestInProgressCount--;
+        }
+
+        return default;
+    }
+
     protected async Task DeleteFromAPI(IReturnVoid requestDTO)
     {
         apiRequestInProgressCount++;
