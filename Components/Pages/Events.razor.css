@@ -1,0 +1,5 @@
+/* The expanded sessions row holds a nested table, so it keeps a steady background rather than the row hover colour. */
+.data-table tbody tr.event-sessions-row > td,
+.data-table tbody tr.event-sessions-row:hover > td {
+    background: var(--colorNeutralBackground2);
+}
