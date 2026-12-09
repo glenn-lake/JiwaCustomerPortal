@@ -4,31 +4,72 @@ using ServiceStack;
 
 namespace JiwaCustomerPortal.Components.Pages
 {
-    // Staff only: find a customer and view the portal as them. The customer pages (Orders, Quotes, Billing, Account) then show
-    // that customer until staff end it from the banner.
+    // Staff only: find a customer, then open their records (/Customers/{AccountNo}/Orders and so on) or view the portal as them.
+    // The selected customer is in the address (/Customers/{AccountNo}), so Back from their records returns to them.
     public partial class Customers
     {
         [Microsoft.AspNetCore.Components.Inject] private ILogger<Customers> Logger { get; set; } = default!;
+
+        [Microsoft.AspNetCore.Components.Parameter] public string? AccountNo { get; set; }
 
         private int APIRequestInProgressCount;
         private bool APIRequestInProgress => APIRequestInProgressCount > 0;
         private string? statusMessage;
         private JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor? Debtor;
+        private bool isStaff;
+        private string? loadedAccountNo;
 
         protected override async Task OnInitializedAsync()
         {
             await WebPortalUserSessionStateContainer.LoadAsync();
-            if (!WebPortalUserSessionStateContainer.IsStaff)
+            isStaff = WebPortalUserSessionStateContainer.IsStaff;
+            if (!isStaff)
             {
                 NoAuthenticationToken();
                 return;
             }
 
-            // Show the customer already being viewed, if any.
+            // With no customer in the address, show the customer being viewed as, if any.
             string? viewingDebtorID = WebPortalUserSessionStateContainer.ViewingDebtorID;
-            if (!string.IsNullOrEmpty(viewingDebtorID))
+            if (string.IsNullOrEmpty(AccountNo) && !string.IsNullOrEmpty(viewingDebtorID))
             {
                 Debtor = await SendToAPI(new DebtorGETRequest { DebtorID = viewingDebtorID });
+            }
+        }
+
+        // The same page serves /Customers and /Customers/{AccountNo}, so choosing another customer only changes this parameter.
+        protected override async Task OnParametersSetAsync()
+        {
+            if (!isStaff || string.IsNullOrEmpty(AccountNo) || string.Equals(AccountNo, loadedAccountNo, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            loadedAccountNo = AccountNo;
+
+            if (string.Equals(Debtor?.AccountNo?.Trim(), AccountNo.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var query = new JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListORQuery { AccountNo = AccountNo, Fields = "DebtorID,AccountNo", Take = 2 };
+            APIRequestInProgressCount++;
+            try
+            {
+                QueryResponse<JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListOR> matches = await JiwaAPI.GetAsync(query, WebPortalUserSessionStateContainer.WebPortalUserSession?.Id, null);
+                string? debtorID = matches.Results?.FirstOrDefault(d => string.Equals(d.AccountNo?.Trim(), AccountNo.Trim(), StringComparison.OrdinalIgnoreCase))?.DebtorID;
+                Debtor = debtorID == null ? null : await SendToAPI(new DebtorGETRequest { DebtorID = debtorID });
+                if (debtorID == null)
+                {
+                    statusMessage = $"No customer has account number {AccountNo}.";
+                }
+            }
+            catch (Exception ex)
+            {
+                APIException(ex);
+            }
+            finally
+            {
+                APIRequestInProgressCount--;
             }
         }
 
@@ -36,7 +77,15 @@ namespace JiwaCustomerPortal.Components.Pages
         {
             if (item != null)
             {
+                statusMessage = null;
                 Debtor = await SendToAPI(new DebtorGETRequest { DebtorID = item.DebtorID });
+                if (Debtor != null)
+                {
+                    // Only the address bar changes, so Back from their records returns here. NavigateTo would render the page
+                    // again: the list would reload (losing the search) and select its first row.
+                    loadedAccountNo = Debtor.AccountNo;
+                    await JSRuntime.InvokeVoidAsync("history.replaceState", null, "", CustomerPath);
+                }
             }
         }
 
@@ -54,14 +103,17 @@ namespace JiwaCustomerPortal.Components.Pages
             await module.InvokeVoidAsync("postTicket", "/account/view-as", ticket);
         }
 
+        // The page's own address: the address bar is updated without telling NavigationManager when a customer is chosen.
+        private string CustomerPath => Debtor == null ? "/Customers" : Customer.StaffCustomerPath.For(Debtor.AccountNo);
+
         private void CreateQuote()
-            => NavigationManager.NavigateTo($"/SalesQuote/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"/SalesQuote/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         private void CreateSalesOrder()
-            => NavigationManager.NavigateTo($"/SalesOrder/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"/SalesOrder/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         public void NoAuthenticationToken()
-            => NavigationManager.NavigateTo($"User/SignIn?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"User/SignIn?returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         public void APIException(Exception ex)
         {
