@@ -17,26 +17,20 @@
         </FluentStack>
     </div>
 }
-else if (Session.AuthProvider == "credentials")
+else if (Session.AuthProvider == "credentials" && string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
 {
     <PageHeader Title="@($"Welcome, {FirstName}")" Subtitle="Find a customer to view their account, orders and quotes." />
 
     <div class="dashboard-tiles">
-        <DashboardTile Href="/Customers" Title="Customers" Description="Search customers and review their accounts, orders and quotes." Icon="@(new Icons.Regular.Size24.PeopleTeam())" />
+        <DashboardTile Href="/Customers" Title="Customers" Description="Search customers and view the portal as they see it." Icon="@(new Icons.Regular.Size24.PeopleTeam())" />
         <DashboardTile Href="/Products" Title="Products" Description="Browse the product catalogue, prices and stock." Icon="@(new Icons.Regular.Size24.Box())" />
     </div>
 }
 else
 {
-    <PageHeader Title="@($"Welcome, {FirstName}")" Subtitle="@Session.DebtorName" />
+    <PageHeader Title="@(Session.AuthProvider == "credentials" ? "Dashboard" : $"Welcome, {FirstName}")" Subtitle="@(Session.AuthProvider == "credentials" ? WebPortalUserSessionStateContainer.ViewingDebtorName : Session.DebtorName)" />
 
-    <div class="dashboard-tiles">
-        <DashboardTile Href="/Orders" Title="Orders" Description="Track orders, see what's been delivered and download invoices." Icon="@(new Icons.Regular.Size24.Receipt())" />
-        <DashboardTile Href="/Quotes" Title="Quotes" Description="Review your quotes and turn them into orders." Icon="@(new Icons.Regular.Size24.DocumentText())" />
-        <DashboardTile Href="/Billing" Title="Billing" Description="Balances, transactions and statements." Icon="@(new Icons.Regular.Size24.Money())" />
-        <DashboardTile Href="/Products" Title="Products" Description="Browse products and prices, and start a new order." Icon="@(new Icons.Regular.Size24.Box())" />
-        <DashboardTile Href="/Account" Title="Account" Description="Contacts and delivery addresses." Icon="@(new Icons.Regular.Size24.Building())" />
-    </div>
+    <JiwaCustomerPortal.Components.Customer.CustomerDashboard />
 }
 
 @code {

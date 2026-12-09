@@ -7,6 +7,10 @@ namespace JiwaCustomerPortal.Components.Customer;
 // Cell formatting for the transactions, sales order and sales quote lists, shared by the Billing, Orders and Quotes pages.
 public static class CustomerListCells
 {
+    // A small PDF link after a document number, opening the printable copy of that snapshot.
+    private static string PdfLink(string page, string? historyID, string? documentNo)
+        => string.IsNullOrWhiteSpace(historyID) ? string.Empty
+            : $" <a class='row-pdf' href='{page}/{System.Net.WebUtility.UrlEncode(historyID.Trim())}' target='_blank' rel='noopener noreferrer' aria-label='PDF of {System.Net.WebUtility.HtmlEncode(documentNo)}' title='View PDF'>PDF</a>";
     public static RenderFragment? Transactions(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_List item, string columnId, string dateFormat)
     {
         string? markup = null;
@@ -142,7 +146,7 @@ public static class CustomerListCells
         switch (columnId)
         {
             case "InvoiceNoDashHistoryNo":
-                markup = $"<td><a href='SalesOrder/{item.InvoiceID.Trim()}?SnapshotNo={item.HistoryNo}'>{System.Net.WebUtility.HtmlEncode(item.InvoiceNoDashHistoryNo)}</a></td>";
+                markup = $"<td class='nowrap'><a href='SalesOrder/{item.InvoiceID.Trim()}?SnapshotNo={item.HistoryNo}'>{System.Net.WebUtility.HtmlEncode(item.InvoiceNoDashHistoryNo)}</a>{PdfLink("SalesOrderPDF", item.InvoiceHistoryID, item.InvoiceNoDashHistoryNo)}</td>";
                 break;
             case "FXInvoiceTotalIncTax":
                 if (item.CreditNote && item.FXInvoiceTotalIncTax != null)
@@ -238,7 +242,7 @@ public static class CustomerListCells
         switch (columnId)
         {
             case "InvoiceNoDashHistoryNo":
-                markup = $"<td><a href='SalesQuote/{item.InvoiceID.Trim()}?SnapshotNo={item.HistoryNo}'>{System.Net.WebUtility.HtmlEncode(item.InvoiceNoDashHistoryNo)}</a></td>";
+                markup = $"<td class='nowrap'><a href='SalesQuote/{item.InvoiceID.Trim()}?SnapshotNo={item.HistoryNo}'>{System.Net.WebUtility.HtmlEncode(item.InvoiceNoDashHistoryNo)}</a>{PdfLink("SalesQuotePDF", item.InvoiceHistoryID, item.InvoiceNoDashHistoryNo)}</td>";
                 break;
             case "FXInvoiceTotalIncTax":
                 markup = $"<td class='text-end'>{Config.FormattedCurrency(item.FXInvoiceTotalIncTax, item.CurrencyID)}</td>";

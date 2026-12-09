@@ -50,7 +50,7 @@ else if (Debtor != null)
                         ["CurrencyShortName"] = "Currency",
                         ["DueDate"] = "Pay By"
                     })
-                    HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
+                    HiddenColumns=@(new List<string>() { "InvoiceID", "InvoiceHistoryID", "CurrencyID" })
                     AutoQuery="@SalesOrdersAutoQuery"
                     EmptyText="No orders yet."
                     ExportFileName="orders"
@@ -97,7 +97,7 @@ else if (Debtor != null)
             DebtorID = Debtor!.DebtorID,
             OrderByDesc = "InvoiceNoDashHistoryNo",
             FXInvoiceTotalIncTaxNotEqualTo = 0,
-            Fields = "InvoiceID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,OrderNo,SOReference,CurrencyShortName,FXInvoiceTotalIncTax,TotalAllocated,DueDate,CreditNote,CurrencyID",
+            Fields = "InvoiceID,InvoiceHistoryID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,OrderNo,SOReference,CurrencyShortName,FXInvoiceTotalIncTax,TotalAllocated,DueDate,CreditNote,CurrencyID",
             Take = 10
         };
 

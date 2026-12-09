@@ -1,0 +1,200 @@
+@* The signed-in customer's dashboard (also shown to staff viewing as a customer). Renders on the server: the page appears at once
+   with placeholders, and the figures stream in as the Jiwa API answers. *@
+@attribute [StreamRendering]
+@inherits CustomerPageBase
+@using JiwaFinancials.Jiwa.JiwaServiceModel.Tables
+@using ServiceStack
+
+<StatusMessage Message="@statusMessage" Intent="@statusIntent" />
+
+<div class="kpi-grid">
+    <a class="kpi-card" href="/Billing">
+        <span class="kpi-label">Balance owing</span>
+        @if (Debtor == null)
+        {
+            <FluentSkeleton Width="120px" Height="28px" />
+        }
+        else if (Balances.Count == 0)
+        {
+            <span class="kpi-value">@Config.FormattedCurrency(0m, null)</span>
+        }
+        else
+        {
+            @foreach (var balance in Balances)
+            {
+                <span class="kpi-value">@Config.FormattedCurrency(balance.FXTotal, balance.CurrencyID) <small>@balance.CurrencyShortName</small></span>
+            }
+        }
+    </a>
+
+    <a class="kpi-card @(Overdue?.Count > 0 ? "kpi-alert" : null)" href="/Billing">
+        <span class="kpi-label">Overdue</span>
+        @if (Overdue == null)
+        {
+            <FluentSkeleton Width="120px" Height="28px" />
+        }
+        else if (Overdue.Count == 0)
+        {
+            <span class="kpi-value">Nothing overdue</span>
+        }
+        else
+        {
+            @foreach ((string currencyID, string currency, decimal amount) in Overdue)
+            {
+                <span class="kpi-value">@Config.FormattedCurrency(amount, currencyID) <small>@currency</small></span>
+            }
+        }
+    </a>
+
+    <a class="kpi-card" href="/Orders">
+        <span class="kpi-label">Open orders</span>
+        @if (OpenOrders == null)
+        {
+            <FluentSkeleton Width="60px" Height="28px" />
+        }
+        else
+        {
+            <span class="kpi-value">@OpenOrders</span>
+        }
+    </a>
+
+    <a class="kpi-card @(QuotesAwaiting > 0 ? "kpi-highlight" : null)" href="/Quotes">
+        <span class="kpi-label">Quotes awaiting approval</span>
+        @if (QuotesAwaiting == null)
+        {
+            <FluentSkeleton Width="60px" Height="28px" />
+        }
+        else
+        {
+            <span class="kpi-value">@QuotesAwaiting</span>
+        }
+    </a>
+</div>
+
+<div class="dashboard-columns">
+    <section class="surface">
+        <div class="section-heading">
+            <h2 class="section-title">Recent orders</h2>
+            <a href="/Orders">View all</a>
+        </div>
+        @if (RecentOrders == null)
+        {
+            @for (int i = 0; i < 4; i++)
+            {
+                <FluentSkeleton Height="20px" Style="margin: 10px 0" />
+            }
+        }
+        else if (RecentOrders.Count == 0)
+        {
+            <p class="text-muted">No orders yet.</p>
+        }
+        else
+        {
+            <ul class="recent-list">
+                @foreach (v_Jiwa_SalesOrder_List order in RecentOrders)
+                {
+                    <li>
+                        <a href="@($"SalesOrder/{order.InvoiceID.Trim()}?SnapshotNo={order.HistoryNo}")">@order.InvoiceNoDashHistoryNo</a>
+                        <span class="text-muted">@order.InvoiceInitDate.ToString(BrowserService.DateFormat)</span>
+                        <span class="text-end">@Config.FormattedCurrency(order.CreditNote ? -order.FXInvoiceTotalIncTax : order.FXInvoiceTotalIncTax, order.CurrencyID)</span>
+                        @if (!string.IsNullOrEmpty(order.InvoiceHistoryID))
+                        {
+                            <a class="recent-pdf" href="@($"SalesOrderPDF/{order.InvoiceHistoryID.Trim()}")" target="_blank" rel="noopener noreferrer" aria-label="@($"PDF of {order.InvoiceNoDashHistoryNo}")" title="View PDF">
+                                <FluentIcon Value="@(new Icons.Regular.Size20.DocumentPdf())" Color="Color.Custom" CustomColor="currentColor" />
+                            </a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="surface">
+        <h2 class="section-title">Shortcuts</h2>
+        <ul class="shortcut-list">
+            <li><a href="/Products"><FluentIcon Value="@(new Icons.Regular.Size20.Box())" Color="Color.Custom" CustomColor="currentColor" /> Browse products</a></li>
+            <li><a href="@($"StatementPDF/{DateTime.Now:yyyy-MM-dd}/{Debtor?.DebtorID}")" target="_blank" rel="noopener noreferrer"><FluentIcon Value="@(new Icons.Regular.Size20.DocumentPdf())" Color="Color.Custom" CustomColor="currentColor" /> Today's statement</a></li>
+            <li><a href="/Orders?tab=backorders"><FluentIcon Value="@(new Icons.Regular.Size20.BoxMultiple())" Color="Color.Custom" CustomColor="currentColor" /> Backorders</a></li>
+            <li><a href="/Account"><FluentIcon Value="@(new Icons.Regular.Size20.People())" Color="Color.Custom" CustomColor="currentColor" /> Contacts and addresses</a></li>
+        </ul>
+    </section>
+</div>
+
+@code {
+    private List<JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBalance> Balances => Debtor?.Balances?.Where(b => b.FXTotal != 0).ToList() ?? new();
+    private List<(string CurrencyID, string Currency, decimal Amount)>? Overdue;
+    private long? OpenOrders;
+    private long? QuotesAwaiting;
+    private List<v_Jiwa_SalesOrder_List>? RecentOrders;
+
+    protected override async Task OnDebtorLoadedAsync()
+    {
+        string debtorID = Debtor!.DebtorID;
+
+        // The four reads are independent; run them together.
+        Task<QueryResponse<v_Jiwa_Debtor_Transactions_List>?> overdueTask = QueryAPI(new v_Jiwa_Debtor_Transactions_ListQuery
+        {
+            DebtorID = debtorID,
+            DebitCredit = true,
+            OutstandingAmountGreaterThan = 0,
+            DueDateLessThan = DateTime.Today,
+            Fields = "CurrencyID,CurrencyShortName,OutstandingAmount",
+            Take = 1000
+        });
+
+        Task<QueryResponse<v_Jiwa_SalesOrder_List>?> openOrdersTask = QueryAPI(new v_Jiwa_SalesOrder_ListQuery
+        {
+            DebtorID = debtorID,
+            StatusIn = new short?[] { (short)JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrder.SalesOrderStatuses.e_SalesOrderEntered, (short)JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrder.SalesOrderStatuses.e_SalesOrderUnprocessedPrinted },
+            CreditNote = false,
+            Fields = "InvoiceID",
+            Include = "Total",
+            Take = 1
+        });
+
+        Task<QueryResponse<v_Jiwa_SalesQuote_List>?> quotesTask = QueryAPI(new v_Jiwa_SalesQuote_ListQuery
+        {
+            DebtorID = debtorID,
+            Status = 0,
+            OpportunityStatus = (byte)JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory.StatusTypes.OnGoing,
+            VisibleInCustomerPortal = true,
+            FXInvoiceTotalIncTaxNotEqualTo = 0,
+            Fields = "InvoiceID",
+            Include = "Total",
+            Take = 1
+        });
+
+        Task<QueryResponse<v_Jiwa_SalesOrder_List>?> recentTask = QueryAPI(new v_Jiwa_SalesOrder_ListQuery
+        {
+            DebtorID = debtorID,
+            FXInvoiceTotalIncTaxNotEqualTo = 0,
+            OrderByDesc = "InvoiceInitDate,InvoiceNoDashHistoryNo",
+            Fields = "InvoiceID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceHistoryID,InvoiceInitDate,FXInvoiceTotalIncTax,CreditNote,CurrencyID",
+            Take = 5
+        });
+
+        await Task.WhenAll(overdueTask, openOrdersTask, quotesTask, recentTask);
+
+        // Transaction amounts are in the local currency, even for foreign-currency transactions. Convert each currency's
+        // overdue total with the rate implied by that currency's balance (foreign total / local total).
+        Overdue = (overdueTask.Result?.Results ?? new())
+            .GroupBy(t => (t.CurrencyID, t.CurrencyShortName))
+            .Select(g => (g.Key.CurrencyID, g.Key.CurrencyShortName, ToForeign(g.Key.CurrencyID, g.Sum(t => t.OutstandingAmount ?? 0))))
+            .Where(o => o.Item3 != 0)
+            .ToList();
+        OpenOrders = openOrdersTask.Result?.Total ?? 0;
+        QuotesAwaiting = quotesTask.Result?.Total ?? 0;
+        RecentOrders = recentTask.Result?.Results ?? new();
+    }
+
+    private decimal ToForeign(string currencyID, decimal localAmount)
+    {
+        var balance = Debtor?.Balances?.FirstOrDefault(b => b.CurrencyID == currencyID);
+        if (balance?.Total is decimal local && local != 0 && balance.FXTotal is decimal foreign)
+        {
+            return Math.Round(localAmount * foreign / local, balance.CurrencyDecimalPlaces ?? 2);
+        }
+
+        return localAmount;
+    }
+}
