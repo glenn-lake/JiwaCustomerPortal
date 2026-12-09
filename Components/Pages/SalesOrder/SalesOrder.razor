@@ -104,20 +104,29 @@
                 </span>
             </div>
             <div>
-                <label for="Snapshot" class="field-label">Snapshot</label>
-                <select id="Snapshot" @onchange="SelectedHistoryChange" class="portal-select">
-                    @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history in salesOrder.Histories)
-                    {
-                        if (history.InvoiceHistoryID == SelectedHistory?.InvoiceHistoryID)
+                @* Jiwa calls these snapshots (histories); to the customer each one is a delivery. *@
+                @if (salesOrder.Histories.Count > 1)
+                {
+                    <label for="Delivery" class="field-label">Delivery</label>
+                    <select id="Delivery" @onchange="SelectedHistoryChange" class="portal-select" title="@SelectedHistory?.Ref">
+                        @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history in salesOrder.Histories.OrderBy(x => x.HistoryNo))
                         {
-                            <option value="@history.InvoiceHistoryID" selected>@history.Ref</option>
+                            if (history.InvoiceHistoryID == SelectedHistory?.InvoiceHistoryID)
+                            {
+                                <option value="@history.InvoiceHistoryID" selected>@DeliveryLabel(history)</option>
+                            }
+                            else
+                            {
+                                <option value="@history.InvoiceHistoryID">@DeliveryLabel(history)</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@history.InvoiceHistoryID">@history.Ref</option>
-                        }
-                    }
-                </select>
+                    </select>
+                }
+                else if (SelectedHistory != null)
+                {
+                    <span class="field-label">Delivery</span>
+                    <span class="field-value" title="@SelectedHistory.Ref">@DeliveryStatus(SelectedHistory)</span>
+                }
             </div>
         </div>
     </div>
@@ -191,7 +200,7 @@
             </div>
         </FluentTab>
 
-        <FluentTab Id="Shipping-tab" Header="Delivery">
+        <FluentTab Id="Shipping-tab" Header="Delivery address">
             <div class="tab-panel">
                 <div class="surface header-card">
                     <h2 class="section-title" style="margin-top:0">Delivery address</h2>
@@ -319,7 +328,7 @@
                             <CustomFieldGrid @ref="@SalesOrderCustomFieldsGrid" Name="SalesOrderCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesOrderCustomFields : Config.CustomerLogin_SalesOrderCustomFields)" CustomFieldValuesHost="@salesOrder" IsEditable="@IsEditable" CustomFieldChanged="@SalesOrderCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
                         </div>
                     </FluentTab>
-                    <FluentTab Id="HistoryCustomFields-tab" Header="Snapshot">
+                    <FluentTab Id="HistoryCustomFields-tab" Header="This delivery">
                         <div class="tab-panel">
                             <CustomFieldGrid @ref="@SalesOrderHistoryCustomFieldsGrid" Name="SalesOrderHistoryCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesOrderHistoryCustomFields : Config.CustomerLogin_SalesOrderHistoryCustomFields)" CustomFieldValuesHost="@SelectedHistory" IsEditable="@IsEditable" CustomFieldChanged="@SalesOrderHistoryCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
                         </div>

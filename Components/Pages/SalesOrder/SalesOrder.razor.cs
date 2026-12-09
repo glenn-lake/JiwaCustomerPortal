@@ -187,11 +187,10 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 
         public async Task DisplaySalesOrderLines()
         {                        
-            // Quantity columns that are nothing but zeros (eg nothing supplied before, nothing backordered) are left out.
-            var itemLines = SelectedHistory.Lines.Where(line => !(line.CommentLine ?? false)).ToList();
-            SalesOrderLinesGridCells.Columns["QuantityPreviouslyShipped"].IsHidden = itemLines.All(line => (line.QuantityPreviousDelivery ?? 0) == 0);
-            SalesOrderLinesGridCells.Columns["QuantityBackordered"].IsHidden = itemLines.All(line => (line.QuantityBackOrd ?? 0) == 0);
-            SalesOrderLinesGridCells.Columns["QuantityThisShipment"].IsHidden = itemLines.All(line => (line.QuantityThisDel ?? 0) == (line.QuantityOrdered ?? 0));
+            // "Supplied before" only matters from the second delivery on; it is left out while every line is zero.
+            SalesOrderLinesGridCells.Columns["QuantityPreviouslyShipped"].IsHidden = SelectedHistory.Lines
+                .Where(line => !(line.CommentLine ?? false))
+                .All(line => (line.QuantityPreviousDelivery ?? 0) == 0);
 
             SalesOrderLinesGridCells.RowCount = 0;
             foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderLine salesOrderLine in SelectedHistory.Lines)
@@ -208,20 +207,15 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
             return spanned.Count(id => SalesOrderLinesGridCells.Columns[id] is Column column && column.IsVisible && !column.IsHidden);
         }
 
-        // Item cell of a product line: the description, with the part no. and unit beneath it.
-        private static RenderFragment ItemCell(string? partNo, string? description, string? unit) => builder =>
+        // Item cell of a product line: description, part no. and unit, with a "Details" toggle for the rest of the line.
+        private RenderFragment ItemCell(JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderLine line, string? unit) => builder =>
         {
-            builder.OpenElement(0, "div");
-            builder.AddAttribute(1, "class", "line-item");
-            builder.OpenElement(2, "span");
-            builder.AddAttribute(3, "class", "line-item-desc");
-            builder.AddContent(4, string.IsNullOrWhiteSpace(description) ? partNo : description);
-            builder.CloseElement();
-            builder.OpenElement(5, "span");
-            builder.AddAttribute(6, "class", "line-item-meta");
-            builder.AddContent(7, string.Join(" · ", new[] { partNo, unit }.Where(value => !string.IsNullOrWhiteSpace(value))));
-            builder.CloseElement();
-            builder.CloseElement();
+            builder.OpenComponent<SalesOrderLineItem>(0);
+            builder.AddAttribute(1, nameof(SalesOrderLineItem.Line), line);
+            builder.AddAttribute(2, nameof(SalesOrderLineItem.Unit), unit);
+            builder.AddAttribute(3, nameof(SalesOrderLineItem.CurrencyID), salesOrder.CurrencyID);
+            builder.SetKey(line.InvoiceLineID);
+            builder.CloseComponent();
         };
 
         public Task DisplaySalesOrderLine(JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderLine salesOrderLine, int row = -1)
@@ -255,7 +249,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
                     SalesOrderLinesGridCells["PartNo", row].ColSpan = 1;
                     SalesOrderLinesGridCells["PartNo", row].Value = salesOrderLine.PartNo;
                     SalesOrderLinesGridCells["PartNo", row].IsEditable = false;
-                    SalesOrderLinesGridCells["PartNo", row].CustomRenderFragment = ItemCell(salesOrderLine.PartNo, salesOrderLine.Description, unit);
+                    SalesOrderLinesGridCells["PartNo", row].CustomRenderFragment = ItemCell(salesOrderLine, unit);
 
                     Components.Grid.CellType.DecimalCellType quantityCellType = new Components.Grid.CellType.DecimalCellType();
                     quantityCellType.MinValue = 0;
@@ -378,7 +372,14 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
         // Only worth showing when this delivery differs from the whole order (part supplied, backorders or several deliveries).
         private bool ShowDeliveryTotals => salesOrder.Histories.Count > 1 || (SelectedHistory.FXIncGSTTotal ?? 0) != (salesOrder.FXOrderedIncGSTTotal ?? 0);
 
-        private int LineCount => SelectedHistory.Lines.Count(line => !(line.CommentLine ?? false));
+        // A snapshot (history) as the customer sees it: "Delivered 25/09/2025" or "Not yet delivered".
+        private static string DeliveryStatus(JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history) =>
+            (history.Delivered ?? false) ? $"Delivered {(history.DeliveredDate ?? history.RecordDate):d}" : "Not yet delivered";
+
+        private static string DeliveryLabel(JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history) =>
+            $"Delivery {history.HistoryNo} – {((history.Delivered ?? false) ? $"{(history.DeliveredDate ?? history.RecordDate):d}" : "not yet delivered")}";
+
+        private int LineCount =>SelectedHistory.Lines.Count(line => !(line.CommentLine ?? false));
 
         private Task FreightChanged(int index, ChangeEventArgs e)
         {
