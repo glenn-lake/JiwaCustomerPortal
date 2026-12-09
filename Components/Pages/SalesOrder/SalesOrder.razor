@@ -55,8 +55,8 @@
     </PageHeader>
 
     <div class="surface header-card">
-        <div class="form-grid" style="margin-bottom:0">
-            <div class="span-3">
+        <div class="order-meta">
+            <div>
                 @if (!IsEditable)
                 {
                     <span class="field-label">Date</span>
@@ -74,50 +74,59 @@
                         })">
                 }
             </div>
-            <div class="span-3">
+            <div>
                 @if (!IsEditable)
                 {
                     <span class="field-label">Order no.</span>
-                    <span class="field-value">@salesOrder.OrderNo</span>
+                    <span class="field-value">@(string.IsNullOrWhiteSpace(salesOrder.OrderNo) ? "—" : salesOrder.OrderNo)</span>
                 }
                 else
                 {
                     <FluentTextInput Label="Order no." @bind-Value="salesOrder.OrderNo" @bind-Value:after="@(() => SalesOrderChanged(new ChangeEventArgs { Value = salesOrder.OrderNo }, (dtoSalesOrder) => { dtoSalesOrder.OrderNo = salesOrder.OrderNo; }))" />
                 }
             </div>
-            <div class="span-3">
+            <div>
                 @if (!IsEditable)
                 {
                     <span class="field-label">Reference</span>
-                    <span class="field-value">@salesOrder.SOReference</span>
+                    <span class="field-value">@(string.IsNullOrWhiteSpace(salesOrder.SOReference) ? "—" : salesOrder.SOReference)</span>
                 }
                 else
                 {
                     <FluentTextInput Label="Reference" @bind-Value="salesOrder.SOReference" @bind-Value:after="@(() => SalesOrderChanged(new ChangeEventArgs { Value = salesOrder.SOReference }, (dtoSalesOrder) => { dtoSalesOrder.SOReference = salesOrder.SOReference; }))" />
                 }
             </div>
-            <div class="span-3">
+            <div>
                 <span class="field-label">Currency</span>
                 <span class="field-value">
                     <img src="data:image/png;base64,@Convert.ToBase64String(Config.Currencies[salesOrder.CurrencyID].Picture)" width="30" height="20" alt="" style="vertical-align:middle; margin-right:6px">
                     @salesOrder.CurrencyShortName
                 </span>
             </div>
-            <div class="span-3">
-                <label for="Snapshot" class="field-label">Snapshot</label>
-                <select id="Snapshot" @onchange="SelectedHistoryChange" class="portal-select">
-                    @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history in salesOrder.Histories)
-                    {
-                        if (history.InvoiceHistoryID == SelectedHistory?.InvoiceHistoryID)
+            <div>
+                @* Jiwa calls these snapshots (histories); to the customer each one is a delivery. *@
+                @if (salesOrder.Histories.Count > 1)
+                {
+                    <label for="Delivery" class="field-label">Delivery</label>
+                    <select id="Delivery" @onchange="SelectedHistoryChange" class="portal-select" title="@SelectedHistory?.Ref">
+                        @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderHistory history in salesOrder.Histories.OrderBy(x => x.HistoryNo))
                         {
-                            <option value="@history.InvoiceHistoryID" selected>@history.Ref</option>
+                            if (history.InvoiceHistoryID == SelectedHistory?.InvoiceHistoryID)
+                            {
+                                <option value="@history.InvoiceHistoryID" selected>@DeliveryLabel(history)</option>
+                            }
+                            else
+                            {
+                                <option value="@history.InvoiceHistoryID">@DeliveryLabel(history)</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@history.InvoiceHistoryID">@history.Ref</option>
-                        }
-                    }
-                </select>
+                    </select>
+                }
+                else if (SelectedHistory != null)
+                {
+                    <span class="field-label">Delivery</span>
+                    <span class="field-value" title="@SelectedHistory.Ref">@DeliveryStatus(SelectedHistory)</span>
+                }
             </div>
         </div>
     </div>
@@ -125,6 +134,7 @@
     <FluentTabs ActiveTabId="@SelectedTabId" ActiveTabIdChanged="@((string? id) => OnSelectTab(id ?? "Items-tab"))">
         <FluentTab Id="Items-tab" Header="Lines">
             <div class="tab-panel">
+                <p class="order-lines-count text-muted">@LineCount @(LineCount == 1 ? "item" : "items") · prices and line totals ex tax</p>
                 <Grid @ref="@SalesOrderLinesGrid" Name="SalesOrderLines" Cells="@SalesOrderLinesGridCells" CellButtonClicked="@SalesOrderLinesGrid_CellButtonClicked" CellChanged="@SalesOrderLinesGrid_CellChanged" DisplayMethod="@DisplaySalesOrderLines" />
 
                 @if (IsEditable)
@@ -135,20 +145,62 @@
                     </div>
                 }
 
-                <div class="totals-row">
-                    <div class="totals-block">
-                        <h2 class="section-title">Freight</h2>
-                        <Grid @ref="@FreightGrid" Name="Freight" Cells="@FreightGridCells" CellChanged="@FreightGrid_CellChanged" DisplayMethod="@DisplayFreight" />
+                <section class="order-summary" aria-label="Order summary">
+                    @if (IsEditable)
+                    {
+                        <h2 class="order-summary-title">Freight <span class="text-muted">(ex tax)</span></h2>
+                        @for (int i = 0; i < FreightLabels.Length; i++)
+                        {
+                            int index = i;
+                            <label class="order-summary-row">
+                                <span>@FreightLabels[index]</span>
+                                <input type="number" step="any" min="0" class="cell-input order-freight-input" aria-label="@($"{FreightLabels[index]} freight, ex tax")" value="@((FreightExTax[index] ?? 0).ToString("F" + (Config.Currencies[salesOrder.CurrencyID].DecimalPlaces ?? 2), System.Globalization.CultureInfo.InvariantCulture))"
+                                       @onchange="(e) => FreightChanged(index, e)" />
+                            </label>
+                        }
+                        <hr />
+                    }
+                    else if (HasFreight)
+                    {
+                        <div class="order-summary-row">
+                            <span>Freight <span class="text-muted">(ex tax)</span></span>
+                            <span>@Money(FreightExTax.Sum(value => value ?? 0))</span>
+                        </div>
+                    }
+
+                    <div class="order-summary-row">
+                        <span>Total ex tax</span>
+                        <span>@Money(salesOrder.FXOrderedExGSTTotal)</span>
                     </div>
-                    <div class="totals-block">
-                        <h2 class="section-title">Totals</h2>
-                        <Grid @ref="@TotalsGrid" Name="Totals" Cells="@TotalsGridCells" DisplayMethod="@DisplayTotals" />
+                    <div class="order-summary-row">
+                        <span>Tax</span>
+                        <span>@Money(salesOrder.FXOrderedGSTTotal)</span>
                     </div>
-                </div>
+                    <div class="order-summary-row order-summary-total">
+                        <span>Order total</span>
+                        <span>@Money((salesOrder.FXOrderedExGSTTotal ?? 0) + (salesOrder.FXOrderedGSTTotal ?? 0)) <span class="order-summary-currency">@salesOrder.CurrencyShortName</span></span>
+                    </div>
+
+                    @if (ShowDeliveryTotals)
+                    {
+                        <hr />
+                        @if (PreviousDeliveriesIncTax != 0)
+                        {
+                            <div class="order-summary-row">
+                                <span>Supplied before <span class="text-muted">(inc tax)</span></span>
+                                <span>@Money(PreviousDeliveriesIncTax)</span>
+                            </div>
+                        }
+                        <div class="order-summary-row">
+                            <span>This delivery <span class="text-muted">(inc tax)</span></span>
+                            <span>@Money(SelectedHistory.FXIncGSTTotal)</span>
+                        </div>
+                    }
+                </section>
             </div>
         </FluentTab>
 
-        <FluentTab Id="Shipping-tab" Header="Delivery">
+        <FluentTab Id="Shipping-tab" Header="Delivery address">
             <div class="tab-panel">
                 <div class="surface header-card">
                     <h2 class="section-title" style="margin-top:0">Delivery address</h2>
@@ -276,7 +328,7 @@
                             <CustomFieldGrid @ref="@SalesOrderCustomFieldsGrid" Name="SalesOrderCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesOrderCustomFields : Config.CustomerLogin_SalesOrderCustomFields)" CustomFieldValuesHost="@salesOrder" IsEditable="@IsEditable" CustomFieldChanged="@SalesOrderCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
                         </div>
                     </FluentTab>
-                    <FluentTab Id="HistoryCustomFields-tab" Header="Snapshot">
+                    <FluentTab Id="HistoryCustomFields-tab" Header="This delivery">
                         <div class="tab-panel">
                             <CustomFieldGrid @ref="@SalesOrderHistoryCustomFieldsGrid" Name="SalesOrderHistoryCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesOrderHistoryCustomFields : Config.CustomerLogin_SalesOrderHistoryCustomFields)" CustomFieldValuesHost="@SelectedHistory" IsEditable="@IsEditable" CustomFieldChanged="@SalesOrderHistoryCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
                         </div>
