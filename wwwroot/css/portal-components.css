@@ -80,7 +80,9 @@
         color: var(--colorNeutralForeground2);
         font-weight: var(--fontWeightSemibold);
         text-align: left;
-        white-space: nowrap;
+        white-space: normal;
+        vertical-align: bottom;
+        min-width: 64px;
         padding: 8px 12px;
         border-bottom: 1px solid var(--colorNeutralStroke2);
         user-select: none;
@@ -298,3 +300,19 @@
 }
 
 input[type="checkbox"], input[type="radio"] { accent-color: var(--colorBrandBackground); width: 16px; height: 16px; }
+
+/* Long tab strips scroll sideways instead of widening the page */
+.fluent-tabs {
+    min-width: 0;
+    max-width: 100%;
+}
+
+fluent-tablist {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.split-layout > * {
+    min-width: 0;
+}
