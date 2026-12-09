@@ -89,6 +89,7 @@ h1:focus {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
 }
 
 /* Surface for page content */
