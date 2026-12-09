@@ -3,26 +3,32 @@
 
 <PageTitle>Error</PageTitle>
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<PageHeader Title="Something went wrong" Subtitle="An error occurred while processing your request." />
 
-@if (ShowRequestId)
-{
+<div class="surface" style="max-width: 720px">
+    @if (ShowRequestId)
+    {
+        <dl class="detail-list" style="margin-bottom: 16px">
+            <dt>Request ID</dt>
+            <dd><code>@RequestId</code></dd>
+        </dl>
+    }
+
+    <h2 class="section-title" style="margin-top: 0">Development mode</h2>
     <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
+        Swapping to the <strong>Development</strong> environment will display more detailed information about the error that occurred.
     </p>
-}
+    <p style="margin-bottom: 0">
+        <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
+        It can result in displaying sensitive information from exceptions to end users.
+        For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
+        and restarting the app.
+    </p>
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    <div class="form-actions">
+        <FluentAnchorButton Href="/" Appearance="ButtonAppearance.Primary">Go to home</FluentAnchorButton>
+    </div>
+</div>
 
 @code{
     [CascadingParameter]

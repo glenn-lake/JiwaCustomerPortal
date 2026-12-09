@@ -1,7 +1,37 @@
+.integration-page {
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+    background-color: var(--colorNeutralBackground2);
+    color: var(--colorNeutralForeground1);
+    font-family: var(--fontFamilyBase, 'Segoe UI', system-ui, sans-serif);
+}
+
+.integration-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    font-size: var(--fontSizeBase400);
+    font-weight: var(--fontWeightSemibold);
+}
+
+.integration-content {
+    max-width: 560px;
+    margin: 0 auto;
+}
+
+@media (max-width: 480px) {
+    .integration-page {
+        padding: 16px 12px 32px;
+    }
+}
+
 #blazor-error-ui {
-    background: lightyellow;
+    background: var(--colorPaletteYellowBackground1, lightyellow);
+    color: var(--colorNeutralForeground1);
     bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow8, 0 -1px 2px rgba(0, 0, 0, 0.2));
     display: none;
     left: 0;
     padding: 0.6rem 1.25rem 0.7rem 1.25rem;
