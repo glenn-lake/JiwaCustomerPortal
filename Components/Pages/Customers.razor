@@ -1,12 +1,10 @@
 ﻿@page "/Customers"
 @attribute [type: RenderModeInteractiveServer]
-@using JiwaCustomerPortal.Components.AutoQueryGrid
 @using JiwaCustomerPortal.Components.AutoQueryGrid.Debtor
-@using JiwaCustomerPortal.Components.Grid
-@using ServiceStack;
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
-@inject BrowserService BrowserService
+@inject JiwaCustomerPortal.Services.PortalViewAsTicketProtector ViewAsTicketProtector
+@inject IJSRuntime JSRuntime
 
 <PageTitle>Customers</PageTitle>
 
@@ -15,24 +13,9 @@
     <Throbber></Throbber>
 }
 
-<StatusMessage Message="@statusMessage"/>
+<StatusMessage Message="@statusMessage" />
 
-@if (ContactNameToCreate != null)
-{
-    <CreateEditContactDialog Title="Add contact" ContactName="@ContactNameToCreate" OnClose="@CreateContactDialogClosed" />
-}
-
-@if (ContactNameToEdit != null)
-{
-    <CreateEditContactDialog Title="Edit contact" ContactName="@ContactNameToEdit" OnClose="@EditContactDialogClosed" />
-}
-
-@if (ContactNameToDelete != null)
-{
-    <ModalDialogOKCancel Title="Delete contact?" Text="@($"Delete contact {ContactNameToDelete.DisplayName()}, {ContactNameToDelete.EmailAddress}?")" OnClose="@DeleteContactConfirmationDialogClosed" />
-}
-
-<PageHeader Title="Customers" Subtitle="Find a customer to see their contacts, addresses, balances and documents." />
+<PageHeader Title="Customers" Subtitle="Find a customer, then view the portal as they see it: their orders, quotes, billing and contacts." />
 
 <div class="split-layout">
     <div class="surface">
@@ -45,164 +28,53 @@
     </div>
 
     <div>
-        <div class="surface">
-            <div class="form-grid" style="margin-bottom:0">
-                <div class="span-3"><span class="field-label">Account no.</span><span class="field-value">@Debtor?.AccountNo</span></div>
-                <div class="span-9"><span class="field-label">Name</span><span class="field-value">@Debtor?.Name</span></div>
-            </div>
-        </div>
-
-        @if (Debtor is not null)
+        @if (Debtor is null)
         {
-            <FluentTabs ActiveTabId="@SelectedTabId" ActiveTabIdChanged="@((string? id) => OnSelectTab(id ?? "Contacts-tab"))">
-                <FluentTab Id="Contacts-tab" Header="Contacts">
-                    <div class="tab-panel">
-                        <Grid @ref="@ContactsGrid" Name="Contacts" Cells="@ContactsGridCells" CellButtonClicked="@ContactsGrid_CellButtonClicked" DisplayMethod="@DisplayContacts" />
-
-                        @if (WebPortalUserSessionStateContainer?.WebPortalUserSession?.IsAdminRole == true || WebPortalUserSessionStateContainer?.WebPortalUserSession?.AuthProvider == "credentials")
-                        {
-                            <div class="form-actions">
-                                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.PersonAdd())" OnClick="(() => CreateContactName())">Add contact</FluentButton>
-                            </div>
-                        }
+            <div class="surface empty-panel">
+                <FluentIcon Value="@(new Icons.Regular.Size48.People())" Color="Color.Neutral" />
+                <p class="text-muted">Select a customer from the list.</p>
+            </div>
+        }
+        else
+        {
+            <div class="surface">
+                <div class="customer-summary-header">
+                    <div>
+                        <h2 class="section-title" style="margin:0">@Debtor.Name</h2>
+                        <span class="text-muted">Account @Debtor.AccountNo</span>
                     </div>
-                </FluentTab>
+                    @if (Debtor.DebtorID == WebPortalUserSessionStateContainer.ViewingDebtorID)
+                    {
+                        <span class="pill pill-brand">Viewing now</span>
+                    }
+                </div>
 
-                <FluentTab Id="Address-tab" Header="Addresses">
-                    <div class="tab-panel">
-                        <div class="surface">
-                            <h2 class="section-title" style="margin-top:0">Mailing address</h2>
-                            <div class="form-grid">
-                                <div class="span-6"><span class="field-label">Address 1</span><span class="field-value">@Debtor.Address1</span></div>
-                                <div class="span-6"><span class="field-label">Address 2</span><span class="field-value">@Debtor.Address2</span></div>
-                                <div class="span-3"><span class="field-label">Suburb</span><span class="field-value">@Debtor.Address3</span></div>
-                                <div class="span-3"><span class="field-label">State</span><span class="field-value">@Debtor.Address4</span></div>
-                                <div class="span-3"><span class="field-label">Postcode</span><span class="field-value">@Debtor.Postcode</span></div>
-                                <div class="span-3"><span class="field-label">Country</span><span class="field-value">@Debtor.Country</span></div>
-                            </div>
-                        </div>
+                <dl class="detail-list">
+                    <dt>Address</dt>
+                    <dd>@string.Join(", ", new[] { Debtor.Address1, Debtor.Address2, Debtor.Address3, Debtor.Address4, Debtor.Postcode }.Where(s => !string.IsNullOrWhiteSpace(s)))</dd>
+                    <dt>Contacts</dt>
+                    <dd>@(Debtor.ContactNames?.Count ?? 0)</dd>
+                    @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBalance balance in Debtor.Balances ?? new())
+                    {
+                        <dt>Balance (@balance.CurrencyShortName)</dt>
+                        <dd>@Config.FormattedCurrency(balance.FXTotal, balance.CurrencyID)</dd>
+                    }
+                </dl>
 
-                        <h2 class="section-title">Delivery addresses</h2>
-                        <Grid @ref="@DeliveryAddressesGrid" Name="DeliveryAddresses" Cells="@DeliveryAddressesGridCells" DisplayMethod="@DisplayDeliveryAddresses" />
-                    </div>
-                </FluentTab>
+                <div class="form-actions">
+                    <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="@(() => ViewAs("/"))">View as customer</FluentButton>
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Receipt())" OnClick="@(() => ViewAs("/Orders"))">Orders</FluentButton>
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.DocumentText())" OnClick="@(() => ViewAs("/Quotes"))">Quotes</FluentButton>
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Money())" OnClick="@(() => ViewAs("/Billing"))">Billing</FluentButton>
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Building())" OnClick="@(() => ViewAs("/Account"))">Contacts</FluentButton>
+                </div>
 
-                <FluentTab Id="Financials-tab" Header="Financials">
-                    <div class="tab-panel">
-                        <h2 class="section-title" style="margin-top:0">Balances</h2>
-                        <Grid @ref="@BalancesGrid" Name="Balances" Cells="@BalancesGridCells" DisplayMethod="@DisplayBalances" />
-
-                        <h2 class="section-title">Statements</h2>
-                        <FluentStack HorizontalGap="8" Wrap="true">
-                            <FluentAnchorButton Href="@($"StatementPDF/{DateTime.Now:yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer" IconStart="@(new Icons.Regular.Size20.DocumentPdf())">Today (@DateTime.Now.ToString("dd MMM yy"))</FluentAnchorButton>
-                            @for (int i = 1; i < 12; i++)
-                            {
-                                DateTime statementDate = DateTime.Now.Date.AddMonths(-i).LastDayOfMonth();
-                                <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="@($"StatementPDF/{statementDate.LastDayOfMonth():yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer">@statementDate.ToString("MMM yy")</FluentAnchorButton>
-                            }
-                        </FluentStack>
-                    </div>
-                </FluentTab>
-
-                <FluentTab Id="Transactions-tab" Header="Transactions">
-                    <div class="tab-panel">
-                        @if (LazyLoadTabIds.Contains("Transactions-tab"))
-                        {
-                            <JiwaAPIAutoQueryGrid @ref="DebtorsTransactionsAutoQueryGrid" Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_List"
-                                                  QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_ListQuery"
-                                                  CaptionMaps=@(new Dictionary<string, string>
-                                                  {
-                                                      ["InvRemitNo"] = "Invoice / Remit No.",
-                                                      ["TranDate"] = "Date",
-                                                      ["DueDate"] = "Due Date",
-                                                      ["DebitAmountIncTax"] = "Debit",
-                                                      ["CreditAmountIncTax"] = "Credit",
-                                                      ["GSTAmount"] = "Tax",
-                                                      ["Ref"] = "Reference",
-                                                      ["CurrencyShortName"] = "Currency",
-                                                      ["AllocatedAmount"] = "Paid",
-                                                      ["OutstandingAmount"] = "Owing"
-                                                  } )
-                                                  HiddenColumns=@(new List<string>() { "SourceID", "DecimalPlaces", "CurrencyID", "DebitCredit" })
-                                                  AutoQuery="@DebtorsTransactionsAutoQuery"
-                                                  NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                                                  APIExceptionCallbackMethod="@APIException"
-                                                  DataCellRenderFragmentCallbackMethod="@TransactionsGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
-                        }
-                    </div>
-                </FluentTab>
-
-                <FluentTab Id="SalesOrders-tab" Header="Sales orders">
-                    <div class="tab-panel">
-                        @if (LazyLoadTabIds.Contains("SalesOrders-tab"))
-                        {
-                            <JiwaAPIAutoQueryGrid @ref="SalesOrdersAutoQueryGrid" Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesOrder_List"
-                                                  QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesOrder_ListQuery"
-                                                  CaptionMaps=@(new Dictionary<string, string>
-                                                  {
-                                                      ["InvoiceNoDashHistoryNo"] = "Sales Order No.",
-                                                      ["HistoryNo"] = "History No.",
-                                                      ["InvoiceInitDate"] = "Date",
-                                                      ["OrderNo"] = "Order No.",
-                                                      ["SOReference"] = "Reference",
-                                                      ["FXInvoiceTotalIncTax"] = "Order Total",
-                                                      ["TotalAllocated"] = "Amount Paid",
-                                                      ["CreditNote"] = "Credit",
-                                                      ["CurrencyShortName"] = "Currency",
-                                                      ["DueDate"] = "Pay By"
-                                                  } )
-                                                  HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
-                                                  AutoQuery="@SalesOrdersAutoQuery"
-                                                  NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                                                  APIExceptionCallbackMethod="@APIException"
-                                                  DataCellRenderFragmentCallbackMethod="@SalesOrdersGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
-
-                            <div class="form-actions">
-                                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="(() => CreateSalesOrder())">Create sales order</FluentButton>
-                            </div>
-                        }
-                    </div>
-                </FluentTab>
-
-                <FluentTab Id="SalesQuotes-tab" Header="Sales quotes">
-                    <div class="tab-panel">
-                        @if (LazyLoadTabIds.Contains("SalesQuotes-tab"))
-                        {
-                            <JiwaAPIAutoQueryGrid @ref="SalesQuotesAutoQueryGrid" Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesQuote_List"
-                                                  QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesQuote_ListQuery"
-                                                  CaptionMaps=@(new Dictionary<string, string>
-                                                  {
-                                                      ["InvoiceNoDashHistoryNo"] = "Sales Quote No.",
-                                                      ["HistoryNo"] = "History No.",
-                                                      ["InvoiceInitDate"] = "Date",
-                                                      ["OrderNo"] = "Order No.",
-                                                      ["QOReference"] = "Reference",
-                                                      ["FXInvoiceTotalIncTax"] = "Quote Total",
-                                                      ["CurrencyShortName"] = "Currency"
-                                                  } )
-                                                  HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
-                                                  AutoQuery="@SalesQuotesAutoQuery"
-                                                  NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                                                  APIExceptionCallbackMethod="@APIException"
-                                                  DataCellRenderFragmentCallbackMethod="@SalesQuotesGridDataCellRenderFragment"
-                                                  HeaderCellRenderFragmentCallbackMethod="@SalesQuotesGridHeaderCellRenderFragment"></JiwaAPIAutoQueryGrid>
-
-                            <div class="form-actions">
-                                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="(() => CreateQuote())">Create quote</FluentButton>
-                            </div>
-                        }
-                    </div>
-                </FluentTab>
-
-                <FluentTab Id="Backorders-tab" Header="Backorders">
-                    <div class="tab-panel">
-                        @if (BackOrders != null)
-                        {
-                            <Grid @ref="@BackOrdersGrid" Name="BackOrders" Cells="@BackOrdersGridCells" DisplayMethod="@DisplayBackOrders" />
-                        }
-                    </div>
-                </FluentTab>
-            </FluentTabs>
+                <h3 class="section-title">Create</h3>
+                <div class="form-actions" style="margin-top:0">
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateSalesOrder">New sales order</FluentButton>
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
+                </div>
+            </div>
         }
     </div>
 </div>

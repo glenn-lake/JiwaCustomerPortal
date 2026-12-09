@@ -1,0 +1,12 @@
+@* Shown to staff on a customer page before they have chosen a customer to view as. *@
+<div class="surface empty-panel">
+    <FluentIcon Value="@(new Icons.Regular.Size48.People())" Color="Color.Neutral" />
+    <h2 class="section-title">Choose a customer</h2>
+    <p class="text-muted">Find a customer on the Customers page and choose <strong>View as customer</strong> to see their @What.</p>
+    <FluentAnchorButton Href="/Customers" Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.PeopleTeam())">Go to Customers</FluentAnchorButton>
+</div>
+
+@code {
+    // What the page shows, eg "orders".
+    [Parameter] public string What { get; set; } = "account";
+}

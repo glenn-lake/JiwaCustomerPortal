@@ -1,0 +1,142 @@
+@page "/Billing"
+@attribute [type: RenderModeInteractiveServer]
+@inherits JiwaCustomerPortal.Components.Customer.CustomerPageBase
+@using JiwaCustomerPortal.Components.AutoQueryGrid
+@using JiwaCustomerPortal.Components.Customer
+@using JiwaCustomerPortal.Components.Grid
+@using JiwaFinancials.Jiwa.JiwaServiceModel.Tables
+
+<PageTitle>Billing</PageTitle>
+
+@if (APIRequestInProgress)
+{
+    <Throbber></Throbber>
+}
+
+<StatusMessage Message="@statusMessage" />
+
+@if (NeedsCustomer)
+{
+    <PageHeader Title="Billing" />
+    <ChooseCustomerNotice What="balances, statements and transactions" />
+}
+else if (Debtor != null)
+{
+    <PageHeader Title="Billing" Subtitle="@($"{Debtor.Name} · Account {Debtor.AccountNo}")" />
+
+    <h2 class="section-title" style="margin-top:0">Balances</h2>
+    <Grid Name="Balances" Cells="@BalancesGridCells" DisplayMethod="@DisplayBalances" />
+
+    <h2 class="section-title">Statements</h2>
+    <FluentStack HorizontalGap="8" Wrap="true">
+        <FluentAnchorButton Href="@($"StatementPDF/{DateTime.Now:yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer" IconStart="@(new Icons.Regular.Size20.DocumentPdf())">Today</FluentAnchorButton>
+        @for (int i = 1; i < 12; i++)
+        {
+            DateTime statementDate = DateTime.Now.Date.AddMonths(-i).LastDayOfMonth();
+            <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="@($"StatementPDF/{statementDate:yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer">@statementDate.ToString("MMM yy")</FluentAnchorButton>
+        }
+    </FluentStack>
+
+    <h2 class="section-title">Transactions</h2>
+    <JiwaAPIAutoQueryGrid Model="v_Jiwa_Debtor_Transactions_List"
+        QueryType="v_Jiwa_Debtor_Transactions_ListQuery"
+        CaptionMaps=@(new Dictionary<string, string>
+        {
+            ["InvRemitNo"] = "Invoice / Remit No.",
+            ["TranDate"] = "Date",
+            ["DueDate"] = "Due Date",
+            ["DebitAmountIncTax"] = "Debit",
+            ["CreditAmountIncTax"] = "Credit",
+            ["GSTAmount"] = "Tax",
+            ["Ref"] = "Reference",
+            ["CurrencyShortName"] = "Currency",
+            ["AllocatedAmount"] = "Paid",
+            ["OutstandingAmount"] = "Owing"
+        })
+        HiddenColumns=@(new List<string>() { "SourceID", "DecimalPlaces", "CurrencyID", "DebitCredit" })
+        AutoQuery="@TransactionsAutoQuery"
+        EmptyText="No transactions yet."
+        ExportFileName="transactions"
+        SearchFields=@(new List<string>() { "InvRemitNoContains" })
+        SearchPlaceholder="Search by invoice or remittance no."
+        NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
+        APIExceptionCallbackMethod="@APIException"
+        DataCellRenderFragmentCallbackMethod="@TransactionCell"></JiwaAPIAutoQueryGrid>
+}
+
+@code {
+    private v_Jiwa_Debtor_Transactions_ListQuery TransactionsAutoQuery = new();
+    private JiwaCustomerPortal.Components.Grid.CellArray BalancesGridCells = new();
+
+    protected override Task OnDebtorLoadedAsync()
+    {
+        TransactionsAutoQuery = new v_Jiwa_Debtor_Transactions_ListQuery
+        {
+            DebtorID = Debtor!.DebtorID,
+            OrderByDesc = "TranDate",
+            AmountNotEqualTo = 0,
+            Fields = "InvRemitNo,TranDate,Description,DueDate,CurrencyShortName,Ref,Remark,Note,SourceID,DecimalPlaces,CurrencyID,DebitCredit,DebitAmountIncTax,CreditAmountIncTax,GSTAmount,AllocatedAmount,OutstandingAmount",
+            Take = 10
+        };
+
+        (string p1, string p2, string p3, string p4) = Debtor.PeriodType switch
+        {
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor.PeriodTypes.Weekly => ("Current", "8-14 Days", "15-21 Days", "21+ Days"),
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor.PeriodTypes.Fortnightly => ("Current", "15-28 Days", "29-42 Days", "42+ Days"),
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor.PeriodTypes.Monthly => ("Current", "31-60 Days", "61-90 Days", "90+ Days"),
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor.PeriodTypes.Custom => ("Current", "Period 1", "Period 2", "Period 3"),
+            _ => ("Period 1", "Period 2", "Period 3", "Period 4"),
+        };
+
+        BalancesGridCells = new JiwaCustomerPortal.Components.Grid.CellArray();
+        BalancesGridCells.Columns.Add(new Column("Currency", new Components.Grid.CellType.TextCellType(), "Currency") { Width = 20 });
+        BalancesGridCells.Columns.Add(new Column("Period1", new Components.Grid.CellType.DecimalCellType(), p1) { Width = 15 });
+        BalancesGridCells.Columns.Add(new Column("Period2", new Components.Grid.CellType.DecimalCellType(), p2) { Width = 15 });
+        BalancesGridCells.Columns.Add(new Column("Period3", new Components.Grid.CellType.DecimalCellType(), p3) { Width = 15 });
+        BalancesGridCells.Columns.Add(new Column("Period4", new Components.Grid.CellType.DecimalCellType(), p4) { Width = 15 });
+        BalancesGridCells.Columns.Add(new Column("Total", new Components.Grid.CellType.DecimalCellType(), "Total") { Width = 15 });
+
+        return DisplayBalances();
+    }
+
+    private RenderFragment? TransactionCell(v_Jiwa_Debtor_Transactions_List item, string columnId) => CustomerListCells.Transactions(item, columnId, BrowserService.DateFormat);
+
+    private Task DisplayBalances()
+    {
+        BalancesGridCells.RowCount = Debtor?.Balances?.Count ?? 0;
+        for (int row = 0; row < BalancesGridCells.RowCount; row++)
+        {
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBalance balance = Debtor!.Balances[row];
+            BalancesGridCells["Currency", row].Value = balance.CurrencyShortName;
+            BalancesGridCells["Currency", row].CustomRenderFragment = builder =>
+            {
+                builder.OpenElement(0, "img");
+                builder.AddAttribute(1, "src", $"data:image/png;base64,{Convert.ToBase64String(Config.Currencies[balance.CurrencyID].Picture)}");
+                builder.AddAttribute(2, "width", "30");
+                builder.AddAttribute(3, "height", "20");
+                builder.AddAttribute(4, "alt", "");
+                builder.CloseElement();
+                builder.AddContent(5, $" {balance.CurrencyShortName}");
+            };
+
+            Components.Grid.CellType.DecimalCellType currencyCellType = new()
+            {
+                MinDecimalPlaces = balance.CurrencyDecimalPlaces ?? 0,
+                MaxDecimalPlaces = balance.CurrencyDecimalPlaces ?? 0
+            };
+
+            foreach (string column in new[] { "Period1", "Period2", "Period3", "Period4", "Total" })
+            {
+                BalancesGridCells[column, row].CellType = currencyCellType;
+            }
+
+            BalancesGridCells["Period1", row].Value = balance.FXPeriod1;
+            BalancesGridCells["Period2", row].Value = balance.FXPeriod2;
+            BalancesGridCells["Period3", row].Value = balance.FXPeriod3;
+            BalancesGridCells["Period4", row].Value = balance.FXPeriod4;
+            BalancesGridCells["Total", row].Value = balance.FXTotal;
+        }
+
+        return Task.CompletedTask;
+    }
+}

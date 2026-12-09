@@ -24,6 +24,20 @@
     </FluentLayoutItem>
 
     <FluentLayoutItem Area="LayoutArea.Content" Class="app-content">
+        @if (!string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            @* Staff viewing the portal as a customer: say so on every page, with a way out. *@
+            <div class="viewing-as-banner" role="status">
+                <FluentIcon Value="@(new Icons.Regular.Size20.Eye())" Color="Color.Custom" CustomColor="currentColor" />
+                <span>Viewing as <strong>@WebPortalUserSessionStateContainer.ViewingDebtorName</strong></span>
+                <a href="/Customers">Change</a>
+                <form method="post" action="/account/view-as/end">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="/Customers" />
+                    <button type="submit">End</button>
+                </form>
+            </div>
+        }
         @Body
     </FluentLayoutItem>
 </FluentLayout>

@@ -1,0 +1,79 @@
+@page "/Quotes"
+@attribute [type: RenderModeInteractiveServer]
+@inherits JiwaCustomerPortal.Components.Customer.CustomerPageBase
+@using JiwaCustomerPortal.Components.AutoQueryGrid
+@using JiwaCustomerPortal.Components.Customer
+@using JiwaFinancials.Jiwa.JiwaServiceModel.Tables
+
+<PageTitle>Quotes</PageTitle>
+
+@if (APIRequestInProgress)
+{
+    <Throbber></Throbber>
+}
+
+<StatusMessage Message="@statusMessage" />
+
+@if (NeedsCustomer)
+{
+    <PageHeader Title="Quotes" />
+    <ChooseCustomerNotice What="quotes" />
+}
+else if (Debtor != null)
+{
+    <PageHeader Title="Quotes" Subtitle="@($"{Debtor.Name} · Account {Debtor.AccountNo}")">
+        <Actions>
+            @if (IsStaff)
+            {
+                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
+            }
+        </Actions>
+    </PageHeader>
+
+    <JiwaAPIAutoQueryGrid Model="v_Jiwa_SalesQuote_List"
+        QueryType="v_Jiwa_SalesQuote_ListQuery"
+        CaptionMaps=@(new Dictionary<string, string>
+        {
+            ["InvoiceNoDashHistoryNo"] = "Sales Quote No.",
+            ["HistoryNo"] = "History No.",
+            ["InvoiceInitDate"] = "Date",
+            ["OrderNo"] = "Order No.",
+            ["QOReference"] = "Reference",
+            ["FXInvoiceTotalIncTax"] = "Quote Total",
+            ["CurrencyShortName"] = "Currency"
+        })
+        HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
+        AutoQuery="@SalesQuotesAutoQuery"
+        EmptyText="No quotes yet."
+        ExportFileName="quotes"
+        SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
+        SearchPlaceholder="Search by quote no."
+        NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
+        APIExceptionCallbackMethod="@APIException"
+        DataCellRenderFragmentCallbackMethod="@SalesQuoteCell"
+        HeaderCellRenderFragmentCallbackMethod="@CustomerListCells.SalesQuotesHeader"></JiwaAPIAutoQueryGrid>
+}
+
+@code {
+    private v_Jiwa_SalesQuote_ListQuery SalesQuotesAutoQuery = new();
+
+    protected override Task OnDebtorLoadedAsync()
+    {
+        SalesQuotesAutoQuery = new v_Jiwa_SalesQuote_ListQuery
+        {
+            DebtorID = Debtor!.DebtorID,
+            OrderByDesc = "InvoiceNoDashHistoryNo",
+            FXInvoiceTotalIncTaxNotEqualTo = 0,
+            VisibleInCustomerPortal = true,
+            Fields = "InvoiceID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,Status,OpportunityStatus,OrderNo,QOReference,CurrencyShortName,FXInvoiceTotalIncTax,CurrencyID",
+            Take = 10
+        };
+
+        return Task.CompletedTask;
+    }
+
+    private RenderFragment? SalesQuoteCell(v_Jiwa_SalesQuote_List item, string columnId) => CustomerListCells.SalesQuotes(item, columnId);
+
+    private void CreateQuote()
+        => NavigationManager.NavigateTo($"/SalesQuote/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+}

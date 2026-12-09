@@ -312,3 +312,66 @@ h1:focus {
 .fluent-layout .fluent-layout-item.app-header {
     overflow: visible !important;
 }
+
+/* Staff viewing the portal as a customer */
+.viewing-as-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+    padding: 8px 12px;
+    border-radius: var(--borderRadiusMedium);
+    background: var(--colorBrandBackground2);
+    color: var(--colorBrandForeground2);
+    border: 1px solid var(--colorBrandStroke2);
+}
+
+.viewing-as-banner span { flex: 1; }
+
+.viewing-as-banner a,
+.viewing-as-banner button {
+    color: inherit;
+    font: inherit;
+    font-weight: var(--fontWeightSemibold);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.viewing-as-banner form { margin: 0; }
+
+/* Empty or "choose first" panels */
+.empty-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    padding: 40px 24px;
+}
+
+.empty-panel p { margin: 0; max-width: 46ch; }
+
+/* Addresses shown as text blocks */
+.postal-address {
+    font-style: normal;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.address-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.customer-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+}

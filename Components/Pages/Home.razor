@@ -31,9 +31,9 @@ else
     <PageHeader Title="@($"Welcome, {FirstName}")" Subtitle="@Session.DebtorName" />
 
     <div class="dashboard-tiles">
-        <DashboardTile Href="/Account?tab=orders" Title="Orders" Description="Track orders, see what's been delivered and download invoices." Icon="@(new Icons.Regular.Size24.Receipt())" />
-        <DashboardTile Href="/Account?tab=quotes" Title="Quotes" Description="Review your quotes and turn them into orders." Icon="@(new Icons.Regular.Size24.DocumentText())" />
-        <DashboardTile Href="/Account?tab=billing" Title="Billing" Description="Balances, transactions and statements." Icon="@(new Icons.Regular.Size24.Money())" />
+        <DashboardTile Href="/Orders" Title="Orders" Description="Track orders, see what's been delivered and download invoices." Icon="@(new Icons.Regular.Size24.Receipt())" />
+        <DashboardTile Href="/Quotes" Title="Quotes" Description="Review your quotes and turn them into orders." Icon="@(new Icons.Regular.Size24.DocumentText())" />
+        <DashboardTile Href="/Billing" Title="Billing" Description="Balances, transactions and statements." Icon="@(new Icons.Regular.Size24.Money())" />
         <DashboardTile Href="/Products" Title="Products" Description="Browse products and prices, and start a new order." Icon="@(new Icons.Regular.Size24.Box())" />
         <DashboardTile Href="/Account" Title="Account" Description="Contacts and delivery addresses." Icon="@(new Icons.Regular.Size24.Building())" />
     </div>

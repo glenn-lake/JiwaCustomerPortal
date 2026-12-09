@@ -1,0 +1,176 @@
+@page "/Orders"
+@attribute [type: RenderModeInteractiveServer]
+@inherits JiwaCustomerPortal.Components.Customer.CustomerPageBase
+@using JiwaCustomerPortal.Components.AutoQueryGrid
+@using JiwaCustomerPortal.Components.Customer
+@using JiwaCustomerPortal.Components.Grid
+@using JiwaFinancials.Jiwa.JiwaServiceModel.Tables
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Orders</PageTitle>
+
+@if (APIRequestInProgress)
+{
+    <Throbber></Throbber>
+}
+
+<StatusMessage Message="@statusMessage" />
+
+@if (NeedsCustomer)
+{
+    <PageHeader Title="Orders" />
+    <ChooseCustomerNotice What="orders" />
+}
+else if (Debtor != null)
+{
+    <PageHeader Title="Orders" Subtitle="@($"{Debtor.Name} · Account {Debtor.AccountNo}")">
+        <Actions>
+            @if (IsStaff)
+            {
+                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateSalesOrder">New sales order</FluentButton>
+            }
+        </Actions>
+    </PageHeader>
+
+    <FluentTabs ActiveTabId="@SelectedTabId" ActiveTabIdChanged="@((string? id) => OnSelectTab(id ?? "orders"))">
+        <FluentTab Id="orders" Header="Orders">
+            <div class="tab-panel">
+                <JiwaAPIAutoQueryGrid Model="v_Jiwa_SalesOrder_List"
+                    QueryType="v_Jiwa_SalesOrder_ListQuery"
+                    CaptionMaps=@(new Dictionary<string, string>
+                    {
+                        ["InvoiceNoDashHistoryNo"] = "Sales Order No.",
+                        ["HistoryNo"] = "History No.",
+                        ["InvoiceInitDate"] = "Date",
+                        ["OrderNo"] = "Order No.",
+                        ["SOReference"] = "Reference",
+                        ["FXInvoiceTotalIncTax"] = "Order Total",
+                        ["TotalAllocated"] = "Amount Paid",
+                        ["CreditNote"] = "Credit",
+                        ["CurrencyShortName"] = "Currency",
+                        ["DueDate"] = "Pay By"
+                    })
+                    HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
+                    AutoQuery="@SalesOrdersAutoQuery"
+                    EmptyText="No orders yet."
+                    ExportFileName="orders"
+                    SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
+                    SearchPlaceholder="Search by sales order no."
+                    NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
+                    APIExceptionCallbackMethod="@APIException"
+                    DataCellRenderFragmentCallbackMethod="@SalesOrderCell"></JiwaAPIAutoQueryGrid>
+            </div>
+        </FluentTab>
+
+        <FluentTab Id="backorders" Header="Backorders">
+            <div class="tab-panel">
+                @if (BackOrders != null)
+                {
+                    @if (BackOrders.Count == 0)
+                    {
+                        <p class="text-muted">Nothing on backorder.</p>
+                    }
+                    else
+                    {
+                        <Grid Name="BackOrders" Cells="@BackOrdersGridCells" CellButtonClicked="@BackOrdersGrid_CellButtonClicked" DisplayMethod="@DisplayBackOrders" />
+                    }
+                }
+            </div>
+        </FluentTab>
+    </FluentTabs>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private string SelectedTabId = "orders";
+    private v_Jiwa_SalesOrder_ListQuery SalesOrdersAutoQuery = new();
+    private List<JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBackOrder>? BackOrders;
+    private JiwaCustomerPortal.Components.Grid.CellArray BackOrdersGridCells = new();
+
+    protected override async Task OnDebtorLoadedAsync()
+    {
+        // Created once, so paging and sorting survive switching tabs.
+        SalesOrdersAutoQuery = new v_Jiwa_SalesOrder_ListQuery
+        {
+            DebtorID = Debtor!.DebtorID,
+            OrderByDesc = "InvoiceNoDashHistoryNo",
+            FXInvoiceTotalIncTaxNotEqualTo = 0,
+            Fields = "InvoiceID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,OrderNo,SOReference,CurrencyShortName,FXInvoiceTotalIncTax,TotalAllocated,DueDate,CreditNote,CurrencyID",
+            Take = 10
+        };
+
+        InitialiseBackOrdersGrid();
+
+        if (string.Equals(Tab, "backorders", StringComparison.OrdinalIgnoreCase))
+        {
+            await OnSelectTab("backorders");
+        }
+    }
+
+    private RenderFragment? SalesOrderCell(v_Jiwa_SalesOrder_List item, string columnId) => CustomerListCells.SalesOrders(item, columnId, BrowserService.DateFormat);
+
+    private async Task OnSelectTab(string tabId)
+    {
+        SelectedTabId = tabId;
+        if (tabId == "backorders" && BackOrders == null && Debtor != null)
+        {
+            BackOrders = await SendToAPI(new DebtorBackordersGETRequest { DebtorID = Debtor.DebtorID }) ?? new();
+            DisplayBackOrders();
+        }
+    }
+
+    private void InitialiseBackOrdersGrid()
+    {
+        Components.Grid.CellType.DateCellType dateCellType = new() { DateFormat = BrowserService.DateFormat };
+
+        BackOrdersGridCells = new JiwaCustomerPortal.Components.Grid.CellArray();
+        BackOrdersGridCells.Columns.Add(new Column("PartNo", new Components.Grid.CellType.TextCellType(), "Part No.") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("Description", new Components.Grid.CellType.TextCellType(), "Description") { Width = 60 });
+        BackOrdersGridCells.Columns.Add(new Column("InvoiceNo", new Components.Grid.CellType.TextCellType(), "Invoice No.") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("CustomerOrderNo", new Components.Grid.CellType.TextCellType(), "Order No.") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("Date", dateCellType, "Date") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("Quantity", new Components.Grid.CellType.DecimalCellType(), "Quantity") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("ExpectedDeliveryDate", dateCellType, "ETA") { Width = 20 });
+        BackOrdersGridCells.Columns.Add(new Column("Open", new Components.Grid.CellType.ButtonCellType() { ButtonType = Components.Grid.CellType.ButtonCellType.ButtonTypes.Lookup }, "") { Width = 10 });
+    }
+
+    private Task DisplayBackOrders()
+    {
+        BackOrdersGridCells.RowCount = BackOrders?.Count ?? 0;
+        for (int row = 0; row < BackOrdersGridCells.RowCount; row++)
+        {
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBackOrder backorder = BackOrders![row];
+            BackOrdersGridCells["PartNo", row].Value = backorder.PartNo;
+            BackOrdersGridCells["Description", row].Value = backorder.Description;
+            BackOrdersGridCells["InvoiceNo", row].Value = backorder.InvoiceNo;
+            BackOrdersGridCells["CustomerOrderNo", row].Value = backorder.CustomerOrderNo;
+            BackOrdersGridCells["Date", row].Value = backorder.Date;
+            BackOrdersGridCells["Quantity", row].CellType = new Components.Grid.CellType.DecimalCellType
+            {
+                MinValue = 0,
+                MinDecimalPlaces = backorder.QuantityDecimalPlaces,
+                MaxDecimalPlaces = backorder.QuantityDecimalPlaces
+            };
+            BackOrdersGridCells["Quantity", row].Value = backorder.Quantity;
+            BackOrdersGridCells["ExpectedDeliveryDate", row].Value = backorder.ExpectedDeliveryDate;
+            BackOrdersGridCells["Open", row].IsEditable = true;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task BackOrdersGrid_CellButtonClicked(Cell cell)
+    {
+        if (BackOrders != null && cell.Row >= 0 && cell.Row < BackOrders.Count)
+        {
+            NavigationManager.NavigateTo($"SalesOrder/{BackOrders[cell.Row].InvoiceID}");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void CreateSalesOrder()
+        => NavigationManager.NavigateTo($"/SalesOrder/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+}
