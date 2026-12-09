@@ -81,8 +81,10 @@ namespace JiwaCustomerPortal.Components.Pages
                 Debtor = await SendToAPI(new DebtorGETRequest { DebtorID = item.DebtorID });
                 if (Debtor != null)
                 {
+                    // Only the address bar changes, so Back from their records returns here. NavigateTo would render the page
+                    // again: the list would reload (losing the search) and select its first row.
                     loadedAccountNo = Debtor.AccountNo;
-                    NavigationManager.NavigateTo(Customer.StaffCustomerPath.For(Debtor.AccountNo), replace: true);
+                    await JSRuntime.InvokeVoidAsync("history.replaceState", null, "", CustomerPath);
                 }
             }
         }
@@ -101,14 +103,17 @@ namespace JiwaCustomerPortal.Components.Pages
             await module.InvokeVoidAsync("postTicket", "/account/view-as", ticket);
         }
 
+        // The page's own address: the address bar is updated without telling NavigationManager when a customer is chosen.
+        private string CustomerPath => Debtor == null ? "/Customers" : Customer.StaffCustomerPath.For(Debtor.AccountNo);
+
         private void CreateQuote()
-            => NavigationManager.NavigateTo($"/SalesQuote/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"/SalesQuote/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         private void CreateSalesOrder()
-            => NavigationManager.NavigateTo($"/SalesOrder/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"/SalesOrder/NULL/?CreateForDebtorID={Debtor!.DebtorID}&returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         public void NoAuthenticationToken()
-            => NavigationManager.NavigateTo($"User/SignIn?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}");
+            => NavigationManager.NavigateTo($"User/SignIn?returnUrl={Uri.EscapeDataString(CustomerPath)}");
 
         public void APIException(Exception ex)
         {
