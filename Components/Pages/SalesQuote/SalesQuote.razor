@@ -121,20 +121,29 @@
                 </span>
             </div>
             <div class="span-3">
-                <label for="Snapshot" class="field-label">Snapshot</label>
-                <select id="Snapshot" @onchange="SelectedHistoryChange" class="portal-select">
-                    @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history in salesQuote.Histories)
-                    {
-                        if (history.QuoteHistoryID == SelectedHistory?.QuoteHistoryID)
+                @* Jiwa calls these snapshots (histories); to the customer each one is a version of the quote. *@
+                @if (salesQuote.Histories.Count > 1)
+                {
+                    <label for="Version" class="field-label">Version</label>
+                    <select id="Version" @onchange="SelectedHistoryChange" class="portal-select" title="@SelectedHistory?.Ref">
+                        @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history in salesQuote.Histories.OrderBy(x => x.HistoryNo))
                         {
-                            <option value="@history.QuoteHistoryID" selected>@history.Ref</option>
+                            if (history.QuoteHistoryID == SelectedHistory?.QuoteHistoryID)
+                            {
+                                <option value="@history.QuoteHistoryID" selected>@VersionLabel(history)</option>
+                            }
+                            else
+                            {
+                                <option value="@history.QuoteHistoryID">@VersionLabel(history)</option>
+                            }
                         }
-                        else
-                        {
-                            <option value="@history.QuoteHistoryID">@history.Ref</option>
-                        }
-                    }
-                </select>
+                    </select>
+                }
+                else if (SelectedHistory != null)
+                {
+                    <span class="field-label">Version</span>
+                    <span class="field-value" title="@SelectedHistory.Ref">@VersionLabel(SelectedHistory)</span>
+                }
             </div>
         </div>
     </div>
