@@ -7,11 +7,15 @@
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
 
-<label for="SearchText" class="form-label">Search</label>
-<input type="text" class="form-control" id="SearchText" @bind="@SearchText" @oninput="@(async x => { await SearchTextChanged((string)x.Value); })" />
+<div class="form-grid">
+    <FluentTextInput Id="SearchText" Label="Search" Placeholder="Account no. or name" Immediate="true"
+                     @bind-Value="SearchText" @bind-Value:after="@(() => SearchTextChanged(SearchText ?? string.Empty))">
+        <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+    </FluentTextInput>
+</div>
 
 <JiwaAPIAutoQueryGrid @ref="CustomerListGrid" Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListOR"
-                      QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListORQuery"                      
+                      QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListORQuery"
                       UseFilters="false"
                       AutoQuery="@v_Jiwa_Debtor_ListORQuery"
                       ShowPageNavigationHeader="true"
@@ -29,7 +33,7 @@
 
 @code {
     [Parameter]
-    public EventCallback<JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListOR> ItemSelectedCallbackMethod { get; set; }    
+    public EventCallback<JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListOR> ItemSelectedCallbackMethod { get; set; }
     [Parameter]
     public EventCallback NoAuthenticationTokenCallbackMethod { get; set; }
     [Parameter]
@@ -44,7 +48,7 @@
 
     private string? statusMessage;
 
-    private string? SearchText;    
+    private string? SearchText;
     private CancellationTokenSource? CancellationTokenSource { get; set; } = new CancellationTokenSource();
 
     public void Dispose()
@@ -54,7 +58,7 @@
     }
 
     private async Task SearchTextChanged(string NewValue)
-    {   
+    {
         try
         {
             CancellationTokenSource?.Cancel();
@@ -80,7 +84,7 @@
             v_Jiwa_Debtor_ListORQuery.LastSavedDateTimeGreaterThan = null;
         }
 
-        await CustomerListGrid.ExecuteAutoQuery(CancellationTokenSource.Token);            
+        await CustomerListGrid.ExecuteAutoQuery(CancellationTokenSource.Token);
     }
 
     protected override async Task OnInitializedAsync()
