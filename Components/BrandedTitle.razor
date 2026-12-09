@@ -1,0 +1,11 @@
+@using Microsoft.Extensions.Options
+@using JiwaCustomerPortal.Options
+@inject IOptions<BrandingOptions> Branding
+
+@* Page title with the company name appended, e.g. <BrandedTitle>Orders</BrandedTitle> shows "Orders · {Branding:CompanyName}".
+   Use this in place of <PageTitle> so every browser tab carries the configured company name. *@
+<PageTitle>@ChildContent · @Branding.Value.DisplayName</PageTitle>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -37,6 +37,14 @@ h1:focus {
         color: var(--colorNeutralForeground1);
     }
 
+/* Configured logo (Branding:LogoUrl): fixed height, natural width, so wide logos are not squashed */
+.app-brand-logo {
+    height: 24px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
+}
+
 .app-header-context {
     color: var(--colorNeutralForeground3);
 }
