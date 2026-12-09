@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject Microsoft.Extensions.Options.IOptions<JiwaCustomerPortal.Options.BrandingOptions> Branding
 
 @* The layout renders on the server as plain HTML on every request, so the header, menu and signed-in user are on the page
    immediately. Only the navigation menu and theme switch are interactive. *@
@@ -7,8 +8,8 @@
     <FluentLayoutItem Area="LayoutArea.Header" Class="app-header">
         <FluentLayoutHamburger />
         <a href="/" class="app-brand">
-            <img src="favicon.png" alt="" width="24" height="24" />
-            <span>Customer Portal</span>
+            <img src="@Branding.Value.DisplayLogoUrl" alt="" height="24" class="app-brand-logo" />
+            <span>@Branding.Value.DisplayName</span>
         </a>
         <FluentSpacer />
         @if (Session?.AuthProvider == "credentials")

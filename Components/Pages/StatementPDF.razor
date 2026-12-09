@@ -4,7 +4,7 @@
 @inject NavigationManager NavigationManager
 @inject BrowserService BrowserService
 
-<PageTitle>Statement</PageTitle>
+<BrandedTitle>Statement</BrandedTitle>
 
 <PageHeader Title="Statement" Subtitle="@($"As at {(DateTime.TryParse(AsAtDate, out DateTime asAt) ? asAt.ToString(BrowserService.DateFormat) : AsAtDate)}")" />
 

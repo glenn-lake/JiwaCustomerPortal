@@ -23,6 +23,9 @@ namespace JiwaCustomerPortal
             Config.AllowStaffLogin = configuration.GetValue<bool>("AllowStaffLogin");
             Config.CustomFieldsToDisplay = configuration.GetSection("CustomFieldsToDisplay").Get<JiwaCustomerPortal.CustomFieldsToDisplay>();
 
+            // Company name, logo, brand colour, welcome text and support contact (the "Branding" section of appsettings.json)
+            builder.Services.Configure<Options.BrandingOptions>(configuration.GetSection("Branding"));
+
             builder.Services.AddSingleton(new Services.StaffLoginWhitelist(configuration));
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<Services.StaffLoginAccess>();
