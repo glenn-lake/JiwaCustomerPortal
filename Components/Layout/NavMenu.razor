@@ -12,7 +12,8 @@
     {
         <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Dashboard</FluentNavItem>
 
-        @if (WebPortalUserSessionStateContainer.IsStaff)
+        @* While viewing as a customer the menu matches what the customer sees; the banner's Change and End lead back to Customers. *@
+        @if (WebPortalUserSessionStateContainer.IsStaff && string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
         {
             <FluentNavItem Href="/Customers" Active="@IsActive("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
         }
