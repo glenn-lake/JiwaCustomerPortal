@@ -2,6 +2,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using JiwaCustomerPortal.Components
 @using ServiceStack;
+@inject ILogger<EditQuoteFreightModalDialog> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 
@@ -190,7 +191,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
         finally
         {

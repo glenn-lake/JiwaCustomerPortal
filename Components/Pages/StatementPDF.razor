@@ -1,5 +1,6 @@
 ﻿@attribute [type: RenderModeInteractiveServer]
 @page "/StatementPDF/{AsAtDate}/{DebtorId?}"
+@inject ILogger<StatementPDF> Logger
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject NavigationManager NavigationManager
 @inject BrowserService BrowserService
@@ -52,7 +53,7 @@ else
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -88,13 +89,13 @@ else
             }
             else
             {
-                statusMessage = webServiceException.Message;
+                statusMessage = webServiceException.ErrorMessage;
                 return;
             }
         }      
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
             return;
         }        
     }

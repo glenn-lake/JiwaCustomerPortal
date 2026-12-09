@@ -6,6 +6,7 @@
 @using System.Text.Json
 @using JiwaCustomerPortal.Components.AutoQueryGrid
 @using ServiceStack
+@inject ILogger<Products> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 
@@ -197,7 +198,7 @@
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -341,7 +342,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
 
         return null;
@@ -458,7 +459,7 @@
         }
         else
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
     }       
 
@@ -490,7 +491,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
         finally
         {

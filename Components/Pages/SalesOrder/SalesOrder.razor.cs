@@ -12,6 +12,8 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 {
     public partial class SalesOrder : ICustomFieldPageHost
     {
+        [Inject] private ILogger<SalesOrder> Logger { get; set; } = default!;
+
         [Parameter]
         public string InvoiceId { get; set; }
 
@@ -106,7 +108,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
                 }
                 catch (Exception ex)
                 {
-                    statusMessage = ex.Message;
+                    statusMessage = StatusMessage.TextFor(ex, Logger);
                     return;
                 }
             }
@@ -512,7 +514,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
             }
             else
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
         }
 
@@ -753,7 +755,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -783,7 +785,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {              

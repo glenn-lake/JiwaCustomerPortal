@@ -8,6 +8,8 @@ namespace JiwaCustomerPortal.Components.Pages
     // that customer until staff end it from the banner.
     public partial class Customers
     {
+        [Microsoft.AspNetCore.Components.Inject] private ILogger<Customers> Logger { get; set; } = default!;
+
         private int APIRequestInProgressCount;
         private bool APIRequestInProgress => APIRequestInProgressCount > 0;
         private string? statusMessage;
@@ -70,7 +72,7 @@ namespace JiwaCustomerPortal.Components.Pages
             }
             else
             {
-                statusMessage = ex is WebServiceException webServiceException ? webServiceException.ErrorMessage : ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
         }
 

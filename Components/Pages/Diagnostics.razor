@@ -2,6 +2,7 @@
 @attribute [type: RenderModeInteractiveServer]
 @using JiwaCustomerPortal.Components.AutoQueryGrid
 @using ServiceStack;
+@inject ILogger<Diagnostics> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
@@ -90,7 +91,7 @@
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -132,7 +133,7 @@
         }
         else
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
     }
 

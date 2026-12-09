@@ -240,7 +240,7 @@
             }
             else
             {
-                errorMessage = ex.Message;
+                errorMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -275,7 +275,7 @@
                 if (debtorContactNameCustomerWebPortalRoleGETResponse.Roles == null || (!debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("User") && !debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("Admin")))
                 {
                     // no web portal role has been assigned to this debtor contact name; they are not allowed to sign in.
-                    throw new Exception("User does not have permission to sign in using the Customer Web Portal. Add the tag 'Customer Web Portal - User' or 'Customer Web Portal - Admin' to the debtor contact name");
+                    throw new UnauthorizedAccessException("User does not have permission to sign in using the Customer Web Portal. Add the tag 'Customer Web Portal - User' or 'Customer Web Portal - Admin' to the debtor contact name");
                 }
 
                 webPortalUserSession.IsAdminRole = debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("Admin");
@@ -294,7 +294,7 @@
         }
         catch (Exception ex)
         {
-            errorMessage = ex.Message;
+            errorMessage = ex is UnauthorizedAccessException ? ex.Message : StatusMessage.TextFor(ex, Logger);
             return;
         }
         finally
@@ -311,7 +311,7 @@
     public void APIException(Exception ex)
     {
         // just set the errorMessage property - the StatusMessage component will display it.
-        errorMessage = ex.Message;
+        errorMessage = StatusMessage.TextFor(ex, Logger);
     }
 
     private sealed class InputModel
