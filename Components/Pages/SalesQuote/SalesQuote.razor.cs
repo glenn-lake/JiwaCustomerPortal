@@ -445,6 +445,10 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
         }
         #endregion
 
+        // A snapshot (history) as the customer sees it: "Version 2 – 20/10/2025".
+        private static string VersionLabel(JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history) =>
+            history.RecordDate is DateTime recorded ? $"Version {history.HistoryNo} – {recorded:d}" : $"Version {history.HistoryNo}";
+
         #region "Custom Fields Grids"
         public async Task SalesQuoteCustomFieldsGrid_CustomFieldChanged((JiwaFinancials.Jiwa.JiwaServiceModel.CustomFields.CustomField customField, Cell cell, ChangeEventArgs e) args)
         {
