@@ -1,519 +1,344 @@
 @page "/Products"
 @attribute [type: RenderModeInteractiveServer]
-@using System.Linq
-@using System.Globalization
-@using System.Text
-@using System.Text.Json
-@using JiwaCustomerPortal.Components.AutoQueryGrid
-@using ServiceStack
-@inject ILogger<Products> Logger
+@using Item = JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 
 <PageTitle>Products</PageTitle>
 
-@if (APIRequestInProgress)
-{
-    <Throbber></Throbber>
-}
-
 <StatusMessage Message="@statusMessage" />
 
-<PageHeader Title="Products" Subtitle="Search the catalogue and select a product to see its details." />
-
-<div class="products-search">
-    <FluentTextInput Value="@SearchText" ValueChanged="@((string? value) => SearchTextChanged(value ?? string.Empty))" Immediate="true"
-                     Label="Search" Placeholder="Part no., description or classification" Width="100%">
-        <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
-    </FluentTextInput>
+<div class="catalogue-heading">
+    <h1>Products</h1>
+    @if (!Loading)
+    {
+        <span class="text-muted">@CatalogueSummary</span>
+    }
 </div>
 
-<div class="products-layout">
-    <div>
-        <JiwaAPIAutoQueryGrid @ref="InventoryItemsListGrid" 
-            Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR"
-            QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery"
-            AutoQuery="@v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery"
-            UseFilters="false"
-            CaptionMaps=@(new Dictionary<string, string>
-            {
-                ["PartNo"] = "Part No.",
-                ["ClassificationDescription"] = "Classification",                                              
-                ["AvailableStock"] = "Available Stock",
-                ["SellPrice"] = "List Price"                                              
-            } )
-            HiddenColumns=@(new List<string>() { "InventoryID", "RRPPrice", "Category1Description", "Category2Description", "Category3Description" })
-            NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-            AuthType="AuthTypes.JiwaAPISessionId"
-            APIExceptionCallbackMethod="@APIException"
-            DataCellRenderFragmentCallbackMethod="@InventoryItemsListGridDataCellRenderFragment"
-            ItemSelectedCallbackMethod="@ItemSelected">
-            </JiwaAPIAutoQueryGrid>        
+<div class="catalogue-toolbar">
+    <div class="catalogue-search">
+        <FluentTextInput Value="@SearchText" ValueChanged="@((string? value) => SearchChangedAsync(value))" Immediate="true" ImmediateDelay="250"
+                         Placeholder="Search part no., description or category" AriaLabel="Search products" Width="100%">
+            <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+        </FluentTextInput>
     </div>
 
-    <section class="surface">
-        <h2 class="section-title" style="margin-top:0">Product details</h2>
-        @if (SelectedProduct == null)
+    @if (!ServerMode)
+    {
+        <FluentButton Class="catalogue-filters-toggle" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size16.Filter())"
+                      aria-expanded="@(FiltersOpen ? "true" : "false")" aria-controls="catalogue-filters" OnClick="() => FiltersOpen = !FiltersOpen">
+            Filters@(ActiveFilterCount > 0 ? $" ({ActiveFilterCount})" : "")
+        </FluentButton>
+    }
+
+    <label class="catalogue-sort">
+        <span>Sort</span>
+        <select class="portal-select" value="@SortKey" @onchange="SortChangedAsync">
+            @foreach ((string key, string label) in SortOptions)
+            {
+                <option value="@key">@label</option>
+            }
+        </select>
+    </label>
+
+    <div class="catalogue-view" role="group" aria-label="Layout">
+        <FluentButton Appearance="@(ListView ? ButtonAppearance.Subtle : ButtonAppearance.Primary)" IconOnly="true" IconStart="@(new Icons.Regular.Size20.Grid())"
+                      Title="Tiles" aria-label="Tiles" aria-pressed="@(ListView ? "false" : "true")" OnClick="() => ListView = false" />
+        <FluentButton Appearance="@(ListView ? ButtonAppearance.Primary : ButtonAppearance.Subtle)" IconOnly="true" IconStart="@(new Icons.Regular.Size20.TextBulletListLtr())"
+                      Title="List" aria-label="List" aria-pressed="@(ListView ? "true" : "false")" OnClick="() => ListView = true" />
+    </div>
+</div>
+
+<div class="catalogue @(ServerMode ? "catalogue-no-filters" : "")">
+    @if (!ServerMode)
+    {
+        <aside id="catalogue-filters" class="catalogue-filters @(FiltersOpen ? "open" : "")" aria-label="Filters">
+            @if (Loading)
+            {
+                <div class="skeleton-line" style="width:70%"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line" style="width:85%"></div>
+                <div class="skeleton-line" style="width:60%"></div>
+            }
+            else
+            {
+                <fieldset class="facet">
+                    <legend>Availability</legend>
+                    <label class="facet-option">
+                        <input type="checkbox" checked="@InStockOnly" @onchange="(e) => SetInStockOnly((bool)e.Value!)" />
+                        <span>In stock only</span>
+                        <span class="facet-count">@InStockCount</span>
+                    </label>
+                </fieldset>
+
+                @if (ClassificationFacet.Count > 0)
+                {
+                    <fieldset class="facet">
+                        <legend>Classification</legend>
+                        @foreach ((string value, int count) in VisibleFacetValues(ClassificationFacet, ShowAllClassifications))
+                        {
+                            <label class="facet-option @(count == 0 && !SelectedClassifications.Contains(value) ? "facet-empty" : "")">
+                                <input type="checkbox" checked="@SelectedClassifications.Contains(value)" disabled="@(count == 0 && !SelectedClassifications.Contains(value))" @onchange="() => Toggle(SelectedClassifications, value)" />
+                                <span>@value</span>
+                                <span class="facet-count">@count</span>
+                            </label>
+                        }
+                        @if (ClassificationFacet.Count > FacetPreviewSize)
+                        {
+                            <button type="button" class="facet-more" @onclick="() => ShowAllClassifications = !ShowAllClassifications">
+                                @(ShowAllClassifications ? "Show fewer" : $"Show all {ClassificationFacet.Count}")
+                            </button>
+                        }
+                    </fieldset>
+                }
+
+                @if (CategoryFacet.Count > 1)
+                {
+                    <fieldset class="facet">
+                        <legend>Category</legend>
+                        @foreach ((string value, int count) in VisibleFacetValues(CategoryFacet, ShowAllCategories))
+                        {
+                            <label class="facet-option @(count == 0 && !SelectedCategories.Contains(value) ? "facet-empty" : "")">
+                                <input type="checkbox" checked="@SelectedCategories.Contains(value)" disabled="@(count == 0 && !SelectedCategories.Contains(value))" @onchange="() => Toggle(SelectedCategories, value)" />
+                                <span>@value</span>
+                                <span class="facet-count">@count</span>
+                            </label>
+                        }
+                        @if (CategoryFacet.Count > FacetPreviewSize)
+                        {
+                            <button type="button" class="facet-more" @onclick="() => ShowAllCategories = !ShowAllCategories">
+                                @(ShowAllCategories ? "Show fewer" : $"Show all {CategoryFacet.Count}")
+                            </button>
+                        }
+                    </fieldset>
+                }
+
+                <fieldset class="facet">
+                    <legend>@PriceLabel (@Config.LocalCurrency?.ShortName)</legend>
+                    <div class="facet-price">
+                        <input type="number" min="0" step="any" inputmode="decimal" placeholder="Min" aria-label="Minimum price"
+                               value="@MinPrice" @onchange="(e) => SetPrice(e.Value, true)" />
+                        <span aria-hidden="true">–</span>
+                        <input type="number" min="0" step="any" inputmode="decimal" placeholder="Max" aria-label="Maximum price"
+                               value="@MaxPrice" @onchange="(e) => SetPrice(e.Value, false)" />
+                    </div>
+                </fieldset>
+
+                @if (ActiveFilterCount > 0)
+                {
+                    <FluentButton Appearance="ButtonAppearance.Subtle" IconStart="@(new Icons.Regular.Size16.Dismiss())" OnClick="ClearFilters">Clear filters</FluentButton>
+                }
+            }
+        </aside>
+    }
+
+    <section class="catalogue-results" aria-label="Products">
+        @if (ActiveFilterCount > 0 && !ServerMode)
         {
-            <div class="product-empty text-muted">
-                <FluentIcon Value="@(new Icons.Regular.Size24.Box())" Color="Color.Disabled" />
-                <span>Select a product to view its details.</span>
+            <div class="filter-chips">
+                @if (InStockOnly)
+                {
+                    <button type="button" class="filter-chip" @onclick="() => SetInStockOnly(false)" aria-label="Remove filter: in stock only">In stock <FluentIcon Value="@(new Icons.Regular.Size12.Dismiss())" /></button>
+                }
+                @foreach (string value in SelectedClassifications.Order())
+                {
+                    <button type="button" class="filter-chip" @onclick="() => Toggle(SelectedClassifications, value)" aria-label="@($"Remove filter: {value}")">@value <FluentIcon Value="@(new Icons.Regular.Size12.Dismiss())" /></button>
+                }
+                @foreach (string value in SelectedCategories.Order())
+                {
+                    <button type="button" class="filter-chip" @onclick="() => Toggle(SelectedCategories, value)" aria-label="@($"Remove filter: {value}")">@value <FluentIcon Value="@(new Icons.Regular.Size12.Dismiss())" /></button>
+                }
+                @if (MinPrice != null || MaxPrice != null)
+                {
+                    <button type="button" class="filter-chip" @onclick="ClearPrice" aria-label="Remove filter: price">@PriceChipText <FluentIcon Value="@(new Icons.Regular.Size12.Dismiss())" /></button>
+                }
+            </div>
+        }
+
+        <p class="catalogue-count text-muted" role="status" aria-live="polite">@ResultSummary</p>
+
+        @if (Loading)
+        {
+            <ul class="product-tiles" aria-hidden="true">
+                @for (int i = 0; i < 8; i++)
+                {
+                    <li><div class="product-tile product-tile-skeleton"><span class="product-tile-image"></span><span class="product-tile-body"><span class="skeleton-line"></span><span class="skeleton-line" style="width:60%"></span></span></div></li>
+                }
+            </ul>
+        }
+        else if (ShownItems.Count == 0)
+        {
+            <div class="empty-panel">
+                <FluentIcon Value="@(new Icons.Regular.Size32.Search())" Color="Color.Disabled" />
+                <p>No products match @(string.IsNullOrWhiteSpace(SearchText) ? "these filters" : $"“{SearchText}”").</p>
+                @if (ActiveFilterCount > 0 || !string.IsNullOrWhiteSpace(SearchText))
+                {
+                    <FluentButton Appearance="ButtonAppearance.Outline" OnClick="ClearAllAsync">Clear search and filters</FluentButton>
+                }
+            </div>
+        }
+        else if (ListView)
+        {
+            <div class="table-scroll">
+                <table class="data-table product-list">
+                    <thead>
+                        <tr>
+                            <th scope="col"><span class="visually-hidden">Image</span></th>
+                            <th scope="col">Part no.</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Classification</th>
+                            <th scope="col" class="text-end">Available</th>
+                            <th scope="col" class="text-end">@PriceLabel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (Item item in ShownItems)
+                        {
+                            <tr class="@(SelectedProduct?.Product.InventoryID == item.InventoryID ? "selected" : "")" @onclick="() => SelectAsync(item)">
+                                <td class="product-list-thumb"><span class="product-thumb"><img src="@ImageUrl(item)" alt="" loading="lazy" onerror="this.remove()" /></span></td>
+                                <td><button type="button" class="link-button" @onclick:stopPropagation="true" @onclick="() => SelectAsync(item)">@item.PartNo</button></td>
+                                <td>@item.Description</td>
+                                <td>@item.ClassificationDescription</td>
+                                <td class="text-end">@StockText(item)</td>
+                                <td class="text-end">@Price(item.SellPrice)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
         }
         else
         {
-            @if (SelectedProduct.GalleryImages == null)
-            {
-                <div class="product-image-frame text-muted">
-                    <FluentSpinner Size="SpinnerSize.Small" />
-                    <span>Loading images…</span>
-                </div>
-            }
-            else
-            {
-                @if (SelectedProduct.GalleryImages.Count > 0)
+            <ul class="product-tiles">
+                @foreach (Item item in ShownItems)
                 {
-                    <div class="product-image-frame">
-                        @{
-                            ProductGalleryImage? productImage = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex);
-                        }
-                        <img src="@productImage?.Source" alt="@ProductImageAlt(productImage)" />
-                    </div>
-
-                    @if (SelectedProduct.GalleryImages.Count > 1)
-                    {
-                        <div class="product-thumbnails">
-                            @foreach (ProductGalleryImage galleryImage in SelectedProduct.GalleryImages)
-                            {
-                                bool isActive = galleryImage.Index == SelectedProductImageIndex;
-                                <FluentButton Size="ButtonSize.Small" Appearance="@(isActive ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                              IconStart="@(new Icons.Regular.Size16.Image())" Title="@($"Show {galleryImage.Title}")" aria-pressed="@(isActive ? "true" : "false")"
-                                              OnClick="(() => SelectedProductImageIndex = galleryImage.Index)">@galleryImage.Title</FluentButton>
-                            }
-                        </div>
-                    }
+                    <li>
+                        <button type="button" class="product-tile" @onclick="() => SelectAsync(item)">
+                            <span class="product-tile-image">
+                                <FluentIcon Value="@(new Icons.Regular.Size32.Image())" Color="Color.Disabled" />
+                                <img src="@ImageUrl(item)" alt="" loading="lazy" onerror="this.remove()" />
+                            </span>
+                            <span class="product-tile-body">
+                                <span class="product-tile-partno">@item.PartNo</span>
+                                <span class="product-tile-desc">@item.Description</span>
+                                @if (!string.IsNullOrWhiteSpace(item.ClassificationDescription))
+                                {
+                                    <span class="product-tile-class">@item.ClassificationDescription</span>
+                                }
+                                <span class="product-tile-footer">
+                                    <span class="product-tile-price">@Price(item.SellPrice)</span>
+                                    <span class="pill @(InStock(item) ? "pill-success" : "")">@StockText(item)</span>
+                                </span>
+                            </span>
+                        </button>
+                    </li>
                 }
-                else
-                {
-                    <div class="product-image-frame text-muted">
-                        <FluentIcon Value="@(new Icons.Regular.Size24.Image())" Color="Color.Disabled" />
-                        <span>No images</span>
-                    </div>
-                }
-            }
+            </ul>
+        }
 
-            <dl class="detail-list">
-                <dt>Part no.</dt>
-                <dd>@SelectedProduct.Product.PartNo</dd>
-
-                <dt>Description</dt>
-                <dd>@SelectedProduct.Product.Description</dd>
-
-                <dt>Classification</dt>
-                <dd>@SelectedProduct.Product.ClassificationDescription</dd>
-
-                <dt>Category</dt>
-                <dd>@ProductCategoryPath(SelectedProduct.Product)</dd>
-
-                @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials")
-                {
-                    <dt>Stock on hand</dt>
-                    <dd>@FormatStockOnHand(SelectedProduct.Product)</dd>
-                }
-
-                <dt>Available stock</dt>
-                <dd>@Config.FormattedDecimals(SelectedProduct.Product.AvailableStock, SelectedProduct.Product.QuantityDecimalPlaces, true)</dd>
-
-                <dt>List price</dt>
-                <dd>@Config.FormattedCurrency(SelectedProduct.Product.SellPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-
-                @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider != "credentials")
-                {
-                    <dt>Your price</dt>
-                    if (SelectedProduct.CustomerSpecificPrice == null)
-                    {
-                        <dd class="text-muted">Loading…</dd>
-                    }
-                    else
-                    {
-                        <dd>@Config.FormattedCurrency(SelectedProduct.CustomerSpecificPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-                    }
-                }
-
-                <dt>RRP</dt>
-                <dd>@Config.FormattedCurrency(SelectedProduct.Product.RRPPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-            </dl>
+        @if (!Loading && MoreCount > 0)
+        {
+            <div class="catalogue-more">
+                <FluentButton Appearance="ButtonAppearance.Outline" Loading="@LoadingMore" OnClick="ShowMoreAsync">Show more (@MoreCount.ToString("N0") more)</FluentButton>
+            </div>
         }
     </section>
 </div>
 
-@code {
-    private const int PageSize = 25;
-
-    // APIRequestInProgress cannot be simply set to true and restored to original state, due to race conditions arising from asynchronous
-    // calls - so we use a counter instead, and increment or decrement that - and we look at the APIRequestInProgressCount to determine if a request is currently in progress or not.
-    private int _APIRequestInProgressCount = 0;
-    public int APIRequestInProgressCount
-    {
-        get
-        {
-            return _APIRequestInProgressCount;
-        }
-        set
-        {
-            int previousValue = _APIRequestInProgressCount;
-            _APIRequestInProgressCount = value;
-
-            if ((previousValue > 0 && value == 0) || (previousValue == 0 && value > 0))
-            {
-                // only trigger a render if we're changing from 0 to >0 or >0 to 0 - otherwise we don't need to trigger a render to show the APIRequestInProgress indicator
-                InvokeAsync(StateHasChanged);
-            }
-        }
-    }
-    public bool APIRequestInProgress => APIRequestInProgressCount > 0;
-    private string? SearchText;
-
-    private string? statusMessage;
-
-    private Dictionary<string, ProductData> ProductDataCache { get; set; } = new();
-
-    private int SelectedProductImageIndex = 0;
-
-    private CancellationTokenSource? CancellationTokenSource { get; set; } = new CancellationTokenSource();
-    private JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery { get; set; }
-    private JiwaCustomerPortal.Components.AutoQueryGrid.JiwaAPIAutoQueryGrid<JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR, JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery>? InventoryItemsListGrid { get; set; }
-
-    private ProductData? SelectedProduct { get; set; }    
-
-    protected override async Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
-
-        if (!WebPortalUserSessionStateContainer.IsLoaded)
-        {
-            try
-            {
-                await WebPortalUserSessionStateContainer.LoadAsync();
-            }
-            catch (Exception ex)
-            {
-                statusMessage = StatusMessage.TextFor(ex, Logger);
-                return;
-            }
-        }
-
-        if (WebPortalUserSessionStateContainer.WebPortalUserSession == null)
-        {
-            NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-            return;
-        }
-
-        // AutoQueries need to be a property instantiated in the parent and not new'd in the razor defining component because we want to persist the AutoQuery properties between renders.
-        // If we don't do this, what happens is the component does not render propertly - so, for example
-        // Where the debtor transactions autoquery component returns multiple pages, selecting page 3 and then clicking on a
-        // different tab and then back to the debtor transactions tab it will still show the transactions last displayed, but the page number will be back to page 1
-        // So we instantiate the auto queries here, and in the component razor instantiation we set the AutoQuery parameter of the component to be our local declared instance here.
-        v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery = new JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery()
-        {
-            OrderBy = "PartNo",
-            Fields = "InventoryID,PartNo,Description,ClassificationDescription,AvailableStock,SellPrice,RRPPrice,Category1Description,Category2Description,Category3Description",
-            Take = 12,
-            Immutable_IN_LogicalID = Config.IN_LogicalID            
-        };
-
-        if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider != "credentials")
-        {
-            // customers can only see products that are web enabled, so we need to set the query to only return those products.
-            v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery.Immutable_WebEnabled = true;
-        }
-    }
-
-    private async Task SearchTextChanged(string NewValue)
-    {
-        try
-        {
-            CancellationTokenSource?.Cancel();
-            CancellationTokenSource?.Dispose();
-        }
-        catch (ObjectDisposedException)
-        {
-            // swallow if already disposed - we don't care
-        }
-
-        CancellationTokenSource = new CancellationTokenSource();
-
-        SearchText = NewValue;
-        v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery.PartNoContains = SearchText;
-        v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery.DescriptionContains = SearchText;
-        v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery.ClassificationDescriptionContains = SearchText;
-
-        await InventoryItemsListGrid.ExecuteAutoQuery(CancellationTokenSource.Token);
-    }      
-
-    private async Task ItemSelected(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR item)
-    {
-        if (item == null)
-        {
-            return;
-        }
-
-        if (!ProductDataCache.ContainsKey(item.InventoryID))
-        {
-            var productData = new ProductData() { Product = item };
-            ProductDataCache[item.InventoryID] = productData;
-            SelectedProduct = ProductDataCache[item.InventoryID];
-
-            productData.GalleryImages = await GetImages(item);
-
-            if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider != "credentials")
-            {
-                productData.CustomerSpecificPrice = await LoadCustomerSpecificPrice(item);
-            }
-        }
-        else
-        {
-            SelectedProduct = ProductDataCache[item.InventoryID];
-        }        
-    }
-
-    private async Task<List<ProductGalleryImage>> GetImages(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR product)
-    {
-        List<ProductGalleryImage> galleryImages = new List<ProductGalleryImage>();
-        int imageIndex = 0;
-
-        // read primary picture
-        byte[]? primaryPicture = await LoadInventoryPicture(product.InventoryID);
-
-        if (primaryPicture != null && primaryPicture.Length > 0)
-        {
-            string base64 = Convert.ToBase64String(primaryPicture);
-            string source = $"data:image/png;base64,{base64}";
-            galleryImages.Add(new ProductGalleryImage() { Index = imageIndex++, Source = source, Title = string.IsNullOrWhiteSpace(product.PartNo) ? "Primary" : product.PartNo });
-        }
-
-        // read webstore images
-        JiwaFinancials.Jiwa.JiwaServiceModel.InventoryImageGETManyRequest request = new JiwaFinancials.Jiwa.JiwaServiceModel.InventoryImageGETManyRequest() { InventoryID = product.InventoryID };
-        List<JiwaFinancials.Jiwa.JiwaServiceModel.Inventory.InventoryImage> images = await SendToAPI<List<JiwaFinancials.Jiwa.JiwaServiceModel.Inventory.InventoryImage>>(request, false, false);
-
-        if (images != null)
-        {
-            foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Inventory.InventoryImage image in images)
-            {
-                if (image.FileBinary != null && image.FileBinary.Length > 0)
+@if (SelectedProduct != null)
+{
+    Item product = SelectedProduct.Product;
+    <PortalDialog Title="@product.Description" Size="Drawer" OnDismiss="CloseDetails" DismissOnBackdrop="true">
+        <ChildContent>
+            <div class="product-detail-image">
+                @if (SelectedProduct.GalleryImages == null)
                 {
-                    string mime = GetMimeTypeFromFileName(image.PhysicalFileName);
-                    string base64 = Convert.ToBase64String(image.FileBinary);
-                    string source = $"data:{mime};base64,{base64}";
-                    galleryImages.Add(new ProductGalleryImage() { Index = imageIndex++, Source = source, Title = string.IsNullOrWhiteSpace(image.Title) ? $"Image {galleryImages.Count + 1}" : image.Title });
+                    <FluentSpinner Size="SpinnerSize.Small" />
                 }
-            }
-        }
-
-        return galleryImages;
-    }
-
-
-    private async Task<byte[]?> LoadInventoryPicture(string inventoryId)
-    {
-        // We cannot use our SendToAPI method here because it is a generic method and we need to specify the return type as byte[] which is not a class, so we have to do this manually.
-        JiwaFinancials.Jiwa.JiwaServiceModel.InventoryPictureGETRequest pictureRequest = new JiwaFinancials.Jiwa.JiwaServiceModel.InventoryPictureGETRequest() { InventoryID = inventoryId };
-
-        try
-        {
-            return await JiwaAPI.GetAsync<byte[]>(pictureRequest, WebPortalUserSessionStateContainer.WebPortalUserSession.Id, null);
-        }
-        catch (ServiceStack.WebServiceException webServiceException)
-        {
-            if (webServiceException.StatusCode == 401)
-            {
-                // We are either not authenticated, or our token we have expired, go log on - but first clear any session info as it's no good no more.
-                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
-                NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-            }
-            else
-            {
-                // only display the error message if it's not a 404 - because a 404 just means there is no image for this product, which is not an error condition.
-                if (webServiceException.StatusCode != 404)
+                else if (SelectedProduct.GalleryImages.Count == 0)
                 {
-                    statusMessage = webServiceException.ErrorMessage;
+                    <FluentIcon Value="@(new Icons.Regular.Size48.Image())" Color="Color.Disabled" />
+                    <span class="text-muted">No images</span>
                 }
-            }
-        }
-        catch (Exception ex)
-        {
-            statusMessage = StatusMessage.TextFor(ex, Logger);
-        }
-
-        return null;
-    }
-
-    private static string GetMimeTypeFromFileName(string? fileName)
-    {
-        string extension = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
-        return extension switch
-        {
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".gif" => "image/gif",
-            ".webp" => "image/webp",
-            _ => "image/png"
-        };
-    }
-
-    private async Task<decimal?> LoadCustomerSpecificPrice(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR product)
-    {
-        if (product == null || string.IsNullOrWhiteSpace(product.InventoryID))
-        {
-            return null;
-        }
-
-        JiwaFinancials.Jiwa.JiwaServiceModel.InventoryPriceGETRequest priceRequest = new JiwaFinancials.Jiwa.JiwaServiceModel.InventoryPriceGETRequest()
-        {
-            InventoryID = product.InventoryID,
-            DebtorID = WebPortalUserSessionStateContainer.WebPortalUserSession?.DebtorID,
-            IN_LogicalID = Config.IN_LogicalID,
-            Date = DateTime.Today.Date
-        };
-
-        JiwaFinancials.Jiwa.JiwaServiceModel.Inventory.InventoryPriceGETResponse? pricing = await SendToAPI<JiwaFinancials.Jiwa.JiwaServiceModel.Inventory.InventoryPriceGETResponse>(priceRequest, false, false);
-
-        return pricing.Price;
-    } 
-
-    // Alt text for the large product image: the product description, plus the image title when it adds something.
-    private string ProductImageAlt(ProductGalleryImage? image)
-    {
-        string? description = SelectedProduct?.Product.Description;
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            description = string.IsNullOrWhiteSpace(SelectedProduct?.Product.PartNo) ? "Product image" : SelectedProduct.Product.PartNo;
-        }
-        return image == null || string.IsNullOrWhiteSpace(image.Title) || image.Title == SelectedProduct?.Product.PartNo || image.Title == description
-            ? description
-            : $"{description} ({image.Title})";
-    }
-
-    private string ProductCategoryPath(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR product)
-    {
-        List<string> categories = new()
-        {
-            product.Category1Description,
-            product.Category2Description,
-            product.Category3Description,
-            product.Category4Description,
-            product.Category5Description
-        };
-
-        return string.Join(" > ", categories.Where(x => !string.IsNullOrWhiteSpace(x)));
-    }
-
-    private string FormatStockOnHand(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR product)
-    {
-        decimal? stockOnHand = product.InStock ?? product.AvailableStock;
-        return Config.FormattedDecimals(stockOnHand, product.QuantityDecimalPlaces, true);
-    }
-
-    private class ProductData
-    {
-        public JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR Product { get; set; }
-        public List<ProductGalleryImage> GalleryImages { get; set; }
-        public decimal? CustomerSpecificPrice { get; set; }
-        public string CustomerPriceStatus { get; set; }
-    }
-
-    private sealed class ProductGalleryImage
-    {
-        public int Index { get; set; }
-        public string Source { get; set; } = string.Empty;
-        public string Title { get; set; } = string.Empty;
-    }       
-
-    public RenderFragment InventoryItemsListGridDataCellRenderFragment(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR item, string columnId)
-    {
-        // Returns a render cell fragment for the cell contents of data cells of the product search grid where we don't want the default styling to be used.
-
-        RenderFragment content = null;
-        switch (columnId)
-        {
-            case "AvailableStock":
-                content = @<td class="text-end">@Config.FormattedDecimals(item.AvailableStock, item.QuantityDecimalPlaces, true)</td>;
-                break;
-            case "SellPrice":
-                content = @<td class="text-end">@Config.FormattedCurrency(item.SellPrice, Config.LocalCurrency.RecID)</td>;
-                break;
-        }
-
-        return content;
-    }
-
-    public void NoAuthenticationToken()
-    {
-        // user had no auth token to provide - redirect to logon
-        NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-    }
-
-    public async void APIException(Exception ex)
-    {
-        // first we need to work out what type of exception this was.  If it as a 401 (Not Authenticated), then we just redirect to to the login page
-        // Anything else, we set the errorMessage property so the component displays the error to the user.
-        if (ex is ServiceStack.WebServiceException)
-        {
-            ServiceStack.WebServiceException webServiceException = (ServiceStack.WebServiceException)ex;
-            if (webServiceException.StatusCode == 401)
-            {
-                // We are either not authenticated, or our token we have expired, go log on - but first clear any session info as it's no good no more.
-                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
-                NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-            }
-            else
-            {
-                statusMessage = webServiceException.ErrorMessage;
-            }
-        }
-        else
-        {
-            statusMessage = StatusMessage.TextFor(ex, Logger);
-        }
-    }       
-
-    public async Task<TResponse> SendToAPI<TResponse>(IReturn<TResponse> requestDTO, bool modalThrobber = true, bool ignore404 = false)
-    {
-        if (modalThrobber)
-        {
-            APIRequestInProgressCount++;
-        }         
-        try
-        {
-            return await JiwaAPI.SendAsync(requestDTO, WebPortalUserSessionStateContainer.WebPortalUserSession.Id, null);
-        }
-        catch (ServiceStack.WebServiceException webServiceException)
-        {
-            if (webServiceException.StatusCode == 401)
-            {
-                // We are either not authenticated, or our token we have expired, go log on - but first clear any session info as it's no good no more.
-                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
-                NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-            }
-            else
-            {
-                if (ignore404 || webServiceException.GetStatus() != System.Net.HttpStatusCode.NotFound)
+                else
                 {
-                    statusMessage = webServiceException.ErrorMessage;
-                }                
-            }
-        }
-        catch (Exception ex)
-        {
-            statusMessage = StatusMessage.TextFor(ex, Logger);
-        }
-        finally
-        {
-            if (modalThrobber)
-            {
-                APIRequestInProgressCount--;
-            }
-        }
+                    ProductGalleryImage? image = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex) ?? SelectedProduct.GalleryImages[0];
+                    <img src="@image.Source" alt="@ProductImageAlt(image)" />
+                }
+            </div>
 
-        return default(TResponse);
-    }
+            @if (SelectedProduct.GalleryImages?.Count > 1)
+            {
+                <div class="product-detail-thumbs" role="group" aria-label="Images">
+                    @foreach (ProductGalleryImage galleryImage in SelectedProduct.GalleryImages)
+                    {
+                        bool isActive = galleryImage.Index == SelectedProductImageIndex;
+                        <button type="button" class="product-thumb @(isActive ? "active" : "")" aria-pressed="@(isActive ? "true" : "false")"
+                                aria-label="@($"Show {galleryImage.Title}")" title="@galleryImage.Title" @onclick="() => SelectedProductImageIndex = galleryImage.Index">
+                            <img src="@galleryImage.Source" alt="" />
+                        </button>
+                    }
+                </div>
+            }
+
+            <div class="product-detail-head">
+                <span class="product-tile-partno">@product.PartNo</span>
+                <span class="pill @(InStock(product) ? "pill-success" : "")">@StockText(product)</span>
+            </div>
+
+            <div class="product-detail-prices">
+                @if (ShowCustomerPrice)
+                {
+                    <div>
+                        <span class="text-muted">@(WebPortalUserSessionStateContainer.IsStaff ? "Customer price" : "Your price")</span>
+                        <strong class="product-price-main">
+                            @if (SelectedProduct.CustomerPriceLoaded)
+                            {
+                                @Price(SelectedProduct.CustomerSpecificPrice ?? product.SellPrice)
+                            }
+                            else
+                            {
+                                <span class="skeleton-line" style="display:inline-block;width:80px"></span>
+                            }
+                        </strong>
+                    </div>
+                    <div><span class="text-muted">List price</span><span>@Price(product.SellPrice)</span></div>
+                }
+                else
+                {
+                    <div><span class="text-muted">List price</span><strong class="product-price-main">@Price(product.SellPrice)</strong></div>
+                }
+                @if (product.RRPPrice is decimal rrp && rrp != 0)
+                {
+                    <div><span class="text-muted">RRP</span><span>@Price(rrp)</span></div>
+                }
+            </div>
+
+            <dl class="detail-list product-detail-list">
+                <dt>Classification</dt>
+                <dd>@(string.IsNullOrWhiteSpace(product.ClassificationDescription) ? "—" : product.ClassificationDescription)</dd>
+
+                @if (!string.IsNullOrWhiteSpace(ProductCategoryPath(product)))
+                {
+                    <dt>Category</dt>
+                    <dd>@ProductCategoryPath(product)</dd>
+                }
+
+                <dt>Available</dt>
+                <dd>@Config.FormattedDecimals(product.AvailableStock, product.QuantityDecimalPlaces, true)</dd>
+
+                @if (WebPortalUserSessionStateContainer.IsStaff)
+                {
+                    <dt>Stock on hand</dt>
+                    <dd>@Config.FormattedDecimals(product.InStock ?? product.AvailableStock, product.QuantityDecimalPlaces, true)</dd>
+                }
+            </dl>
+        </ChildContent>
+        <Footer>
+            <span class="product-detail-position text-muted">@SelectedPositionText</span>
+            <FluentButton Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size16.ChevronLeft())" Disabled="@(!HasPrevious)" OnClick="() => StepAsync(-1)">Previous</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Outline" IconEnd="@(new Icons.Regular.Size16.ChevronRight())" Disabled="@(!HasNext)" OnClick="() => StepAsync(1)">Next</FluentButton>
+        </Footer>
+    </PortalDialog>
 }

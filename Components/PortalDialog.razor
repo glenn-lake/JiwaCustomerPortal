@@ -45,7 +45,7 @@
     // Whether the dialog is on screen. Only needed by dialogs that stay rendered while hidden.
     [Parameter] public bool Visible { get; set; } = true;
 
-    // Small (420px), Medium (560px, default), Large (800px) or ExtraLarge (1100px).
+    // Small (420px), Medium (560px, default), Large (800px), ExtraLarge (1100px), or Drawer (a full-height panel on the right).
     [Parameter] public string Size { get; set; } = "Medium";
 
     private string SizeClass => "portal-dialog-" + Size.ToLowerInvariant();

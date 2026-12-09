@@ -28,6 +28,39 @@
 .portal-dialog-large { max-width: 800px; }
 .portal-dialog-extralarge { max-width: 1100px; }
 
+/* Drawer: a full-height panel on the right, for details beside the page (Size="Drawer") */
+.portal-dialog-backdrop:has(> .portal-dialog-drawer) {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+}
+
+.portal-dialog-drawer {
+    max-width: 480px;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    animation: portal-drawer-in .18s ease-out;
+}
+
+    .portal-dialog-drawer .portal-dialog-body {
+        flex: 1 1 auto;
+    }
+
+    .portal-dialog-drawer .portal-dialog-footer {
+        border-top: 1px solid var(--colorNeutralStroke2);
+        padding-top: 12px;
+    }
+
+@keyframes portal-drawer-in {
+    from { transform: translateX(24px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-dialog-drawer { animation: none; }
+}
+
 .portal-dialog-header {
     display: flex;
     align-items: center;
