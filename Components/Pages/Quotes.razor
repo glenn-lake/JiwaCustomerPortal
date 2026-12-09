@@ -1,4 +1,5 @@
 @page "/Quotes"
+@page "/Customers/{AccountNo}/Quotes"
 @attribute [type: RenderModeInteractiveServer]
 @inherits JiwaCustomerPortal.Components.Customer.CustomerPageBase
 @using JiwaCustomerPortal.Components.AutoQueryGrid
@@ -19,16 +20,31 @@
     <PageHeader Title="Quotes" />
     <ChooseCustomerNotice What="quotes" />
 }
+else if (CustomerNotFound)
+{
+    <CustomerNotFoundNotice AccountNo="@AccountNo" />
+}
 else if (Debtor != null)
 {
-    <PageHeader Title="Quotes" Subtitle="@($"{Debtor.Name} · Account {Debtor.AccountNo}")">
-        <Actions>
-            @if (IsStaff)
-            {
+    @if (IsStaffCustomerPage)
+    {
+        <StaffCustomerHeader Debtor="@Debtor" Active="Quotes">
+            <Actions>
                 <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
-            }
-        </Actions>
-    </PageHeader>
+            </Actions>
+        </StaffCustomerHeader>
+    }
+    else
+    {
+        <PageHeader Title="Quotes" Subtitle="@($"{Debtor.Name} · Account {Debtor.AccountNo}")">
+            <Actions>
+                @if (IsStaff)
+                {
+                    <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
+                }
+            </Actions>
+        </PageHeader>
+    }
 
     <JiwaAPIAutoQueryGrid Model="v_Jiwa_SalesQuote_List"
         QueryType="v_Jiwa_SalesQuote_ListQuery"

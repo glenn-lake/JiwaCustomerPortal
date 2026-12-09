@@ -15,7 +15,7 @@
         @* While viewing as a customer the menu matches what the customer sees; the banner's Change and End lead back to Customers. *@
         @if (WebPortalUserSessionStateContainer.IsStaff && string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
         {
-            <FluentNavItem Href="/Customers" Active="@IsActive("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
+            <FluentNavItem Href="/Customers" Active="@IsActiveSection("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
         }
 
         @* Customers always have these; staff have them while viewing as a customer. *@
@@ -56,6 +56,14 @@
         return string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase);
     }
 
+
+    // Active for the page and everything under it, eg Customers for /Customers/1001/Quotes.
+    private bool IsActiveSection(string path)
+    {
+        Uri uri = new(NavigationManager.Uri);
+        string currentPath = NavigationManager.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).TrimEnd('/');
+        return string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase) || currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    }
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
 
     private void OnSessionChanged() => InvokeAsync(StateHasChanged);

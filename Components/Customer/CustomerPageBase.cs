@@ -6,8 +6,11 @@ using ServiceStack;
 namespace JiwaCustomerPortal.Components.Customer;
 
 // Base for the pages that show one customer's account: Orders, Quotes, Billing and Account.
-// A signed-in customer sees their own debtor. Staff see the customer they chose with "View as customer" on the Customers page;
-// until they choose one, NeedsCustomer is true and the page asks them to.
+// A signed-in customer sees their own debtor. Staff reach the same pages two ways:
+//  - /Customers/{AccountNo}/Orders and so on: that customer's records as staff pages, with a customer header and tabs
+//    (IsStaffCustomerPage), without changing what the rest of the portal shows;
+//  - /Orders and so on while viewing as a customer: the portal as that customer sees it. Until staff choose a customer to
+//    view as, NeedsCustomer is true and the page asks them to.
 public abstract class CustomerPageBase : ComponentBase
 {
     [Inject] protected NavigationManager NavigationManager { get; set; } = default!;
@@ -45,7 +48,12 @@ public abstract class CustomerPageBase : ComponentBase
     protected Debtor? Debtor { get; set; }
     protected bool NeedsCustomer { get; private set; }
     protected bool IsStaff => WebPortalUserSessionStateContainer.IsStaff;
-    protected bool IsViewingAsCustomer => IsStaff && Debtor != null;
+    // Set by the /Customers/{AccountNo}/... routes.
+    [Parameter] public string? AccountNo { get; set; }
+
+    protected bool IsStaffCustomerPage => IsStaff && !string.IsNullOrEmpty(AccountNo);
+    protected bool IsViewingAsCustomer => IsStaff && !IsStaffCustomerPage && Debtor != null;
+    protected bool CustomerNotFound { get; private set; }
 
     // Customer admins manage their own contacts; staff can manage any customer's.
     protected bool CanManageContacts => IsStaff || WebPortalUserSessionStateContainer.WebPortalUserSession?.IsAdminRole == true;
@@ -70,7 +78,19 @@ public abstract class CustomerPageBase : ComponentBase
             return;
         }
 
-        if (IsStaff)
+        if (!string.IsNullOrEmpty(AccountNo) && !IsStaff)
+        {
+            // Customer sign-ins only ever see their own account, at the plain addresses.
+            NavigationManager.NavigateTo("/" + StaffCustomerPath.PageOf(NavigationManager.Uri), replace: true);
+            return;
+        }
+
+        if (IsStaffCustomerPage)
+        {
+            Debtor = await FindDebtorByAccountNoAsync(AccountNo!);
+            CustomerNotFound = Debtor == null && statusMessage == null;
+        }
+        else if (IsStaff)
         {
             string? debtorID = WebPortalUserSessionStateContainer.ViewingDebtorID;
             if (string.IsNullOrEmpty(debtorID))
@@ -90,6 +110,28 @@ public abstract class CustomerPageBase : ComponentBase
         {
             await OnDebtorLoadedAsync();
         }
+    }
+
+    private async Task<Debtor?> FindDebtorByAccountNoAsync(string accountNo)
+    {
+        var query = new JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListORQuery { AccountNo = accountNo, Fields = "DebtorID,AccountNo", Take = 2 };
+        QueryResponse<JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListOR>? matches = null;
+        apiRequestInProgressCount++;
+        try
+        {
+            // An AutoQuery list route, which is GET only.
+            matches = await JiwaAPI.GetAsync(query, WebPortalUserSessionStateContainer.WebPortalUserSession?.Id, null);
+        }
+        catch (Exception ex)
+        {
+            APIException(ex);
+        }
+        finally
+        {
+            apiRequestInProgressCount--;
+        }
+        string? debtorID = matches?.Results?.FirstOrDefault(d => string.Equals(d.AccountNo?.Trim(), accountNo.Trim(), StringComparison.OrdinalIgnoreCase))?.DebtorID;
+        return debtorID == null ? null : await SendToAPI(new DebtorGETRequest { DebtorID = debtorID });
     }
 
     // Called once the debtor has been read; set up queries and grids here.
