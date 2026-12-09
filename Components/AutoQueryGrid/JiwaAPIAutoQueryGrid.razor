@@ -15,54 +15,123 @@
 
 @inject NavigationManager NavigationManager
 @inject BrowserService BrowserService
+@implements IDisposable
 
-@if (APIRequestInProgress)
-{
-    <Throbber></Throbber>
-}
+@*
+    Loading states: the first load shows skeleton rows inside the table; later loads (paging, sorting, filtering, searching) keep the
+    current rows visible, dim them and show a thin progress bar above the table. The full-screen Throbber is no longer used here because
+    it blocked typing in the search box and every page/filter change flashed an overlay; ExecuteAutoQuery cancels any in-flight request,
+    so overlapping clicks are already safe.
+*@
 
 @if (ShowFilterDialogColumn != null)
 {
-    
+
     <AutoQueryGridFilterColumn Model="Model" Column="ShowFilterDialogColumn" OnClose="@FilterClosed" />
 }
 
-@if (ShowPageNavigationHeader)
+@if (HasSearch)
 {
-    <p class="grid-summary">Showing @FirstRecordNumber()–@LastRecordNumber() of @RecordCount()</p>
+    <div class="grid-toolbar">
+        <FluentTextInput Class="grid-search" Value="@SearchText" ValueChanged="@((string? value) => OnSearchTextChanged(value))"
+                         Immediate="true" ImmediateDelay="300" Placeholder="@SearchPlaceholder" aria-label="@SearchPlaceholder" Width="100%">
+            <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+        </FluentTextInput>
+    </div>
 }
-<div class="data-table-wrap">
-    <table class="data-table">
+
+@if (ShowPageNavigationHeader || HasExport)
+{
+    <div class="grid-summary-row">
+        @if (ShowPageNavigationHeader)
+        {
+            @if (Response != null && RecordCount() > 0)
+            {
+                <p class="grid-summary">Showing @FirstRecordNumber()–@LastRecordNumber() of @RecordCount()</p>
+            }
+            else
+            {
+                <p class="grid-summary">&nbsp;</p>
+            }
+        }
+        @if (HasExport)
+        {
+            @if (!string.IsNullOrEmpty(ExportMessage))
+            {
+                <span class="grid-export-message" role="status">@ExportMessage</span>
+            }
+            <FluentButton Class="grid-export" Appearance="ButtonAppearance.Subtle" Size="ButtonSize.Small" IconStart="@(new Icons.Regular.Size20.ArrowDownload())"
+                          Title="Download the matching rows as a CSV file" Loading="@ExportInProgress"
+                          Disabled="@(ExportInProgress || Response == null || RecordCount() == 0)" OnClick="ExportCsvAsync">Export</FluentButton>
+        }
+    </div>
+}
+
+<div class="grid-progress" aria-hidden="true">
+    @if (APIRequestInProgress && Response != null)
+    {
+        <FluentProgressBar Width="100%" />
+    }
+</div>
+<div class="data-table-wrap @(APIRequestInProgress && Response != null ? "is-busy" : null)" aria-busy="@(APIRequestInProgress ? "true" : "false")">
+    <table class="data-table data-table-cards has-header-chips" @ref="TableElement">
         <thead>
             <tr>
-                @foreach (JiwaAutoQueryColumn<Model> column in Columns.Where(x => !x.IsHidden).OrderBy(x => x.DisplayOrder))
-                {                                
-                    @HeaderCellRenderFragment(column)                
+                @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
+                {
+                    @HeaderCellRenderFragment(column)
                 }
                 @if (AddSelectButtonColumn)
-                {                
-                    <th>Select</th>                
+                {
+                    <th data-caption="">Select</th>
                 }
             </tr>
         </thead>
         <tbody>
-            @if (Response != null)
+            @if (Response == null && APIRequestInProgress)
+            {
+                @for (int skeletonRow = 0; skeletonRow < SkeletonRowCount; skeletonRow++)
+                {
+                    <tr class="skeleton-row" aria-hidden="true">
+                        @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
+                        {
+                            <td data-label="@column.Caption"><FluentSkeleton Shimmer="true" Height="14px" Width="@SkeletonWidth(skeletonRow, column.DisplayOrder)" /></td>
+                        }
+                        @if (AddSelectButtonColumn)
+                        {
+                            <td data-label=""><FluentSkeleton Shimmer="true" Height="24px" Width="56px" /></td>
+                        }
+                    </tr>
+                }
+            }
+            else if (Response?.Results != null && Response.Results.Count == 0)
+            {
+                <tr class="grid-empty-row">
+                    <td class="grid-empty-cell" data-label="" colspan="@(VisibleColumns.Count() + (AddSelectButtonColumn ? 1 : 0))">
+                        <div class="grid-empty" role="status">
+                            <FluentIcon Value="@(new Icons.Regular.Size32.DocumentSearch())" Color="Color.Disabled" />
+                            <p>@EmptyStateMessage()</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            else if (Response?.Results != null)
             {
                 @foreach (Model item in Response.Results)
                 {
                     <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)">
-                        @foreach (JiwaAutoQueryColumn<Model> column in Columns.Where(x => !x.IsHidden).OrderBy(x => x.DisplayOrder))
+                        @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
                         {
-                            @DataCellRenderFragment(item, column.Id)                        
+                            @DataCellRenderFragment(item, column.Id)
                         }
                         @if (AddSelectButtonColumn)
                         {
-                            <td><FluentButton Size="ButtonSize.Small" OnClick="(() => OnSelectItem(item))">Select</FluentButton></td>
-                        }                        
+                            <td data-label=""><FluentButton Size="ButtonSize.Small" OnClick="(() => OnSelectItem(item))">Select</FluentButton></td>
+                        }
                     </tr>
                 }
             }
-        </tbody>    
+        </tbody>
     </table>
 </div>
 
@@ -129,23 +198,23 @@
                 switch (dataType)
                 {
                     case Type _ when dataType == typeof(Decimal):
-                        headerCellRenderFragment = @<th class="text-end sortable" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
                     case Type _ when dataType == typeof(int):
-                        headerCellRenderFragment = @<th class="text-end sortable" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
                     case Type _ when dataType == typeof(DateTime):
-                        headerCellRenderFragment = @<th class="text-end sortable" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
                     case Type _ when dataType == typeof(string):
-                        headerCellRenderFragment = @<th class="text-start sortable" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="text-start sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
                     case Type _ when dataType == typeof(bool):
-                        headerCellRenderFragment = @<th class="text-center sortable" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="text-center sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
 
                     default:
-                        headerCellRenderFragment = @<th @onclick="(() => OnColumnHeaderClick(column))"> @column.Caption @HeaderCellIconsRenderFragment(column)</th>;
+                        headerCellRenderFragment = @<th class="sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
                         break;
                 }
             }
@@ -169,7 +238,7 @@
         }
         else
         {
-            return @<td>@PropertyValue(item, columnId) </td>;            
+            return @<td data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;            
         }
 
         if (dataCellRenderFragment == null)
@@ -186,33 +255,33 @@
                 switch (dataType)
                 {
                     case Type _ when dataType == typeof(Decimal):
-                        dataCellRenderFragment =@<td class="text-end">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(int):
-                        dataCellRenderFragment =@<td class="text-end">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(DateTime):
                         DateTime dateValue = PropertyValue<DateTime>(item, columnId);
-                        dataCellRenderFragment =@<td class="text-end">@dateValue.Date.ToString(@BrowserService.DateFormat)</td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@dateValue.Date.ToString(@BrowserService.DateFormat)</td>;
                         break;
                     case Type _ when dataType == typeof(string):
-                        dataCellRenderFragment = @<td class="text-start">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment = @<td class="text-start" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(bool):
                         if (PropertyValue<bool>(item, columnId))
                         {
-                            dataCellRenderFragment =@<td class="text-center"><FluentIcon Value="@(new Icons.Regular.Size20.Checkmark())" Color="Color.Success" Title="Yes" />
+                            dataCellRenderFragment =@<td class="text-center" data-label="@CaptionFor(columnId)"><FluentIcon Value="@(new Icons.Regular.Size20.Checkmark())" Color="Color.Success" Title="Yes" />
                                     </td>;
                         }
                         else
                         {
-                            dataCellRenderFragment =@<td class="text-center"><span class="visually-hidden">No</span>
+                            dataCellRenderFragment =@<td class="text-center" data-label="@CaptionFor(columnId)"><span class="visually-hidden">No</span>
                                     </td>;
                         }
                         break;
 
                     default:
-                        dataCellRenderFragment =@<td class="text-start">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-start" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                 }
             }
@@ -220,7 +289,7 @@
 
         if (dataCellRenderFragment == null)
         {
-            dataCellRenderFragment = @<td>@PropertyValue(item, columnId) </td>;            
+            dataCellRenderFragment = @<td data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;            
         }
 
         return dataCellRenderFragment;
