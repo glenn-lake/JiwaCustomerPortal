@@ -2,30 +2,27 @@
 @page "/StatementPDF/{AsAtDate}/{DebtorId?}"
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject NavigationManager NavigationManager
+@inject BrowserService BrowserService
 
 <PageTitle>Statement</PageTitle>
+
+<PageHeader Title="Statement" Subtitle="@($"As at {(DateTime.TryParse(AsAtDate, out DateTime asAt) ? asAt.ToString(BrowserService.DateFormat) : AsAtDate)}")" />
+
 <StatusMessage Message="@statusMessage" />
+
 @if (PDFresponse == null)
 {
-    <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
+    if (statusMessage == null)
+    {
+        <FluentStack HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center">
+            <FluentSpinner Size="SpinnerSize.Small" />
+            <span class="text-muted">Loading the statement…</span>
+        </FluentStack>
+    }
 }
 else
 {
-    <iframe src="@PDFURL" style="
-            position: fixed;
-            top: 0px;
-            bottom: 0px;
-            right: 0px;
-            width: 100%;
-            border: none;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            z-index: 999999;
-            height: 100%;">
-        </iframe>
+    <iframe src="@PDFURL" title="Statement PDF" style="width: 100%; height: calc(100dvh - 200px); border: 1px solid var(--colorNeutralStroke2); border-radius: 8px; background: var(--colorNeutralBackground1);"></iframe>
 }
 
 @code {

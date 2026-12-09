@@ -3,29 +3,25 @@
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject NavigationManager NavigationManager
 
-<PageTitle>Sales Quote</PageTitle>
+<PageTitle>Sales quote</PageTitle>
+
+<PageHeader Title="Sales quote" Subtitle="Printable copy of the selected snapshot" />
+
 <StatusMessage Message="@statusMessage" />
+
 @if (PDFresponse == null)
 {
-    <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
+    if (statusMessage == null)
+    {
+        <FluentStack HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center">
+            <FluentSpinner Size="SpinnerSize.Small" />
+            <span class="text-muted">Loading the document…</span>
+        </FluentStack>
+    }
 }
 else
 {
-    <iframe src="@PDFURL" style="
-            position: fixed;
-            top: 0px;
-            bottom: 0px;
-            right: 0px;
-            width: 100%;
-            border: none;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            z-index: 999999;
-            height: 100%;">
-        </iframe>
+    <iframe src="@PDFURL" title="Sales quote PDF" style="width: 100%; height: calc(100dvh - 200px); border: 1px solid var(--colorNeutralStroke2); border-radius: 8px; background: var(--colorNeutralBackground1);"></iframe>
 }
 
 @code {
