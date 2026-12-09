@@ -23,6 +23,7 @@
     <div class="surface">
         <JiwaDebtorsAutoQuerySelection
             ItemSelectedCallbackMethod="@ItemSelected"
+            InitialAccountNo="@(AccountNo ?? Debtor?.AccountNo)"
             NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
             APIExceptionCallbackMethod="@APIException"
             CompactNavigationButtons="true">
