@@ -106,7 +106,11 @@
                     AutoQuery="@DebtorsTransactionsAutoQuery"
                     NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
                     APIExceptionCallbackMethod="@APIException"
-                    DataCellRenderFragmentCallbackMethod="@TransactionsGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
+                    DataCellRenderFragmentCallbackMethod="@TransactionsGridDataCellRenderFragment"
+                    EmptyText="No transactions yet."
+                    ExportFileName="transactions"
+                    SearchFields=@(new List<string>() { "InvRemitNoContains" })
+                    SearchPlaceholder="Search by invoice / remit no."></JiwaAPIAutoQueryGrid>
                 }
             </div>
         </FluentTab>
@@ -134,7 +138,11 @@
                     AutoQuery="@SalesOrdersAutoQuery"
                     NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
                     APIExceptionCallbackMethod="@APIException"
-                    DataCellRenderFragmentCallbackMethod="@SalesOrdersGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
+                    DataCellRenderFragmentCallbackMethod="@SalesOrdersGridDataCellRenderFragment"
+                    EmptyText="No orders yet."
+                    ExportFileName="orders"
+                    SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
+                    SearchPlaceholder="Search by sales order no."></JiwaAPIAutoQueryGrid>
                 }
             </div>
         </FluentTab>
@@ -160,7 +168,11 @@
                     NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
                     APIExceptionCallbackMethod="@APIException"
                     DataCellRenderFragmentCallbackMethod="@SalesQuotesGridDataCellRenderFragment"
-                    HeaderCellRenderFragmentCallbackMethod="@SalesQuotesGridHeaderCellRenderFragment"></JiwaAPIAutoQueryGrid>
+                    HeaderCellRenderFragmentCallbackMethod="@SalesQuotesGridHeaderCellRenderFragment"
+                    EmptyText="No quotes yet."
+                    ExportFileName="quotes"
+                    SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
+                    SearchPlaceholder="Search by sales quote no."></JiwaAPIAutoQueryGrid>
                 }
             </div>
         </FluentTab>

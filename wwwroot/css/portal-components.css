@@ -165,6 +165,223 @@
         padding: 0 8px;
     }
 
+/* ---------- JiwaAPIAutoQueryGrid: search, summary/export row, loading and empty states ---------- */
+.grid-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+    .grid-toolbar .grid-search {
+        flex: 1 1 240px;
+        max-width: 360px;
+    }
+
+.grid-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 4px;
+}
+
+    .grid-summary-row .grid-summary {
+        margin: 0;
+    }
+
+/* Export button sits at the right end of the row, with its status message just before it */
+.grid-summary-row .grid-export {
+    margin-left: auto;
+}
+
+.grid-summary-row .grid-export-message + .grid-export {
+    margin-left: 0;
+}
+
+.grid-export-message {
+    margin-left: auto;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+/* Fixed-height slot so the progress bar appearing doesn't shift the table */
+.grid-progress {
+    height: 4px;
+    margin-bottom: 4px;
+    overflow: hidden;
+}
+
+.data-table-wrap.is-busy .data-table tbody {
+    opacity: .55;
+    transition: opacity .15s ease-in;
+}
+
+.data-table tbody tr.skeleton-row:hover td {
+    background: transparent;
+}
+
+.data-table tbody tr.grid-empty-row:hover td {
+    background: transparent;
+}
+
+.grid-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--colorNeutralForeground3);
+}
+
+    .grid-empty p {
+        margin: 0;
+        font-size: var(--fontSizeBase300);
+        line-height: var(--lineHeightBase300);
+    }
+
+/* ---------- Narrow screens: .data-table-cards tables render each row as a card ----------
+   Each <td> carries data-label="Column caption" (set by the server, or by js/data-table.js for custom cell markup)
+   which is shown as the label beside the value. */
+@media (max-width: 640px) {
+    .data-table-wrap:has(> .data-table-cards) {
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .data-table-cards,
+    .data-table-cards tbody,
+    .data-table-cards tr,
+    .data-table-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    /* Header row: hidden (kept for screen readers) unless the grid offers sort/filter chips */
+    .data-table-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .data-table-cards.has-header-chips thead {
+        position: static;
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+        .data-table-cards.has-header-chips thead tr {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .data-table-cards.has-header-chips thead th {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            min-width: 0;
+            padding: 2px 10px;
+            font-size: var(--fontSizeBase100);
+            background: var(--colorNeutralBackground1);
+            border: 1px solid var(--colorNeutralStroke2);
+            border-radius: 999px;
+        }
+
+        .data-table-cards.has-header-chips thead th[data-caption=""],
+        .data-table-cards.has-header-chips thead td {
+            display: none;
+        }
+
+    .data-table-cards tbody tr {
+        margin-bottom: 8px;
+        padding: 4px 12px;
+        background: var(--colorNeutralBackground1);
+        border: 1px solid var(--colorNeutralStroke2);
+        border-radius: var(--borderRadiusLarge, 8px);
+    }
+
+        .data-table-cards tbody tr.selected {
+            background: var(--colorBrandBackground2);
+        }
+
+    .data-table-cards td {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px 12px;
+        min-height: 32px;
+        padding: 6px 0;
+        text-align: right !important;
+        border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
+    }
+
+        .data-table-cards td::before {
+            content: attr(data-label);
+            margin-right: auto;
+            max-width: 45%;
+            text-align: left;
+            color: var(--colorNeutralForeground3);
+            font-weight: var(--fontWeightSemibold);
+        }
+
+        .data-table-cards td[data-label=""]::before {
+            display: none;
+        }
+
+        /* the desktop rule removes borders from the whole last row; in cards only the last field of each card loses it */
+        .data-table-cards tbody tr:last-child td:not(:last-child) {
+            border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
+        }
+
+        .data-table-cards td:last-child {
+            border-bottom: 0;
+        }
+
+        /* cells with no value add nothing to a card */
+        .data-table-cards td:empty {
+            display: none;
+        }
+
+        /* editable inputs take the space beside the label */
+        .data-table-cards td > .cell-input,
+        .data-table-cards td > select.cell-input {
+            flex: 1 1 140px;
+            width: auto;
+            max-width: 60%;
+        }
+
+    .data-table-cards tbody tr:hover td,
+    .data-table-cards tbody tr.selected td {
+        background: transparent;
+    }
+
+    .data-table-cards tbody tr.grid-empty-row,
+    .data-table-cards tbody tr.skeleton-row {
+        padding: 0 12px;
+    }
+
+    .data-table-cards td.grid-empty-cell {
+        display: block;
+        text-align: center !important;
+    }
+}
+
 /* Status pills, also used in table cell markup built in code */
 .pill {
     display: inline-flex;
