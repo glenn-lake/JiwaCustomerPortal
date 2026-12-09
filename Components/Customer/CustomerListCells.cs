@@ -7,6 +7,13 @@ namespace JiwaCustomerPortal.Components.Customer;
 // Cell formatting for the transactions, sales order and sales quote lists, shared by the Billing, Orders and Quotes pages.
 public static class CustomerListCells
 {
+    // The transactions view returns every amount in the local currency, including for foreign-currency transactions, so
+    // the money columns are formatted in the local currency; the Currency column still shows the transaction's own currency.
+    private static string LocalCurrencyID => Config.LocalCurrency?.RecID ?? string.Empty;
+
+    // Heading suffix naming the local currency, eg " (AUD)".
+    public static string LocalCurrencySuffix => string.IsNullOrEmpty(Config.LocalCurrency?.ShortName) ? string.Empty : $" ({Config.LocalCurrency.ShortName})";
+
     public static RenderFragment? Transactions(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_List item, string columnId, string dateFormat)
     {
         string? markup = null;
@@ -61,7 +68,7 @@ public static class CustomerListCells
                 decimal debitAmount = item.DebitAmountIncTax ?? 0;
                 if (debitAmount != 0)
                 {
-                    markup = $"<td class='text-end'>{Config.FormattedCurrency(debitAmount, item.CurrencyID)}</td>";
+                    markup = $"<td class='text-end'>{Config.FormattedCurrency(debitAmount, LocalCurrencyID)}</td>";
                 }
                 else
                 {
@@ -73,7 +80,7 @@ public static class CustomerListCells
                 decimal creditAmount = item.CreditAmountIncTax ?? 0;
                 if (creditAmount != 0)
                 {
-                    markup = $"<td class='text-end'>{Config.FormattedCurrency(creditAmount, item.CurrencyID)}</td>";
+                    markup = $"<td class='text-end'>{Config.FormattedCurrency(creditAmount, LocalCurrencyID)}</td>";
                 }
                 else
                 {
@@ -84,7 +91,7 @@ public static class CustomerListCells
             case "GSTAmount":
                 if (item.GSTAmount != 0)
                 {
-                    markup = $"<td class='text-end'>{Config.FormattedCurrency(item.GSTAmount, item.CurrencyID)}</td>";
+                    markup = $"<td class='text-end'>{Config.FormattedCurrency(item.GSTAmount, LocalCurrencyID)}</td>";
                 }
                 else
                 {
@@ -96,7 +103,7 @@ public static class CustomerListCells
                 markup = "<td></td>";
                 if (item.DebitCredit && item.AllocatedAmount != null && item.AllocatedAmount.Value != 0)
                 {
-                    markup = $"<td class='text-end'>{Config.FormattedCurrency(item.AllocatedAmount.Value, item.CurrencyID)}</td>";
+                    markup = $"<td class='text-end'>{Config.FormattedCurrency(item.AllocatedAmount.Value, LocalCurrencyID)}</td>";
                 }
                 break;
 
@@ -105,11 +112,11 @@ public static class CustomerListCells
                 {
                     if (item.DueDate < DateTime.Now)
                     {
-                        markup = $"<td class='text-end'><span class='pill pill-danger'>Overdue</span><br />{Config.FormattedCurrency(item.OutstandingAmount.Value, item.CurrencyID)}</td>";
+                        markup = $"<td class='text-end'><span class='pill pill-danger'>Overdue</span><br />{Config.FormattedCurrency(item.OutstandingAmount.Value, LocalCurrencyID)}</td>";
                     }
                     else
                     {
-                        markup = $"<td class='text-end'>{Config.FormattedCurrency(item.OutstandingAmount.Value, item.CurrencyID)}</td>";
+                        markup = $"<td class='text-end'>{Config.FormattedCurrency(item.OutstandingAmount.Value, LocalCurrencyID)}</td>";
                     }
                 }
                 else
@@ -126,7 +133,7 @@ public static class CustomerListCells
                         }
                         else
                         {
-                            markup = $"<td class='text-end'>{Config.FormattedCurrency(-item.OutstandingAmount.Value, item.CurrencyID)}</td>";
+                            markup = $"<td class='text-end'>{Config.FormattedCurrency(-item.OutstandingAmount.Value, LocalCurrencyID)}</td>";
                         }
                     }
                 }
