@@ -79,10 +79,6 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 
         private Grid.Grid SalesOrderLinesGrid { get; set; }
         private Grid.CellArray SalesOrderLinesGridCells { get; set; }
-        private Grid.Grid FreightGrid { get; set; }
-        private Grid.CellArray FreightGridCells { get; set; }
-        private Grid.Grid TotalsGrid { get; set; }
-        private Grid.CellArray TotalsGridCells { get; set; }
         private CustomFieldGrid SalesOrderCustomFieldsGrid { get; set; }
         private Grid.CellArray SalesOrderCustomFieldsGridCells { get; set; }
         private CustomFieldGrid SalesOrderHistoryCustomFieldsGrid { get; set; }
@@ -135,8 +131,6 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
             if (salesOrder != null)
             {
                 await InitialiseSalesOrderLinesGrid();
-                await InitialiseFreightGrid();
-                await InitialiseTotalsGrid();
 
                 short snapno = 1;                           
 
@@ -157,8 +151,6 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
         public async Task DisplaySalesOrder()
         {
             await DisplaySalesOrderLines();
-            await DisplayFreight();
-            await DisplayTotals();
         }
 
         #region "Sales Order Lines Grid"
@@ -170,23 +162,21 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 
             SalesOrderLinesGridCells = new Grid.CellArray();
 
-            SalesOrderLinesGridCells.Columns.Add(new Column("InvoiceLineID", new Components.Grid.CellType.TextCellType(), "InvoiceLineID") { IsVisible = false, Width = 100 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("ItemNo", new Components.Grid.CellType.IntegerCellType() { MinValue = 1 }, "Item No.") { Width = 10 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("PartNo", new Components.Grid.CellType.TextCellType(), "Part No.") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("Description", new Components.Grid.CellType.TextCellType(), "Description") { Width = 100 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("Unit", new Components.Grid.CellType.TextCellType(), "Unit") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityOrdered", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Quantity Ordered") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityPreviouslyShipped", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Quantity Previously Shipped") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityThisShipment", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Quantity This Shipment") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityBackordered", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Quantity Backordered") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("FXDiscountedPrice", currencyCellType, "Price Ex") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("TotalEx", currencyCellType, "Total Ex") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("Tax", currencyCellType, "Tax") { Width = 50 });
-            SalesOrderLinesGridCells.Columns.Add(new Column("TotalInc", currencyCellType, "Total Inc") { Width = 50 });
+            // Short headings and one "Item" column (description, with part no. and unit beneath) keep the lines readable; the
+            // widths are set in SalesOrder.razor.css by column id. Tax and the inc-tax total are in the order summary below.
+            SalesOrderLinesGridCells.Columns.Add(new Column("InvoiceLineID", new Components.Grid.CellType.TextCellType(), "InvoiceLineID") { IsVisible = false });
+            SalesOrderLinesGridCells.Columns.Add(new Column("ItemNo", new Components.Grid.CellType.IntegerCellType() { MinValue = 1 }, "#"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("PartNo", new Components.Grid.CellType.TextCellType(), "Item"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityOrdered", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Ordered"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityPreviouslyShipped", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Supplied before"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityThisShipment", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "This delivery"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("QuantityBackordered", new Components.Grid.CellType.DecimalCellType() { MaxDecimalPlaces = 0 }, "Backordered"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("FXDiscountedPrice", currencyCellType, "Price"));
+            SalesOrderLinesGridCells.Columns.Add(new Column("TotalEx", currencyCellType, "Total"));
 
             if (IsEditable)
             {
-                SalesOrderLinesGridCells.Columns.Add(new Column("Bin", new Components.Grid.CellType.ButtonCellType() { ButtonType = Components.Grid.CellType.ButtonCellType.ButtonTypes.Bin }, "") { Width = 10 });
+                SalesOrderLinesGridCells.Columns.Add(new Column("Bin", new Components.Grid.CellType.ButtonCellType() { ButtonType = Components.Grid.CellType.ButtonCellType.ButtonTypes.Bin }, ""));
             }
 
             // Add sales order line custom field controller             
@@ -197,6 +187,12 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 
         public async Task DisplaySalesOrderLines()
         {                        
+            // Quantity columns that are nothing but zeros (eg nothing supplied before, nothing backordered) are left out.
+            var itemLines = SelectedHistory.Lines.Where(line => !(line.CommentLine ?? false)).ToList();
+            SalesOrderLinesGridCells.Columns["QuantityPreviouslyShipped"].IsHidden = itemLines.All(line => (line.QuantityPreviousDelivery ?? 0) == 0);
+            SalesOrderLinesGridCells.Columns["QuantityBackordered"].IsHidden = itemLines.All(line => (line.QuantityBackOrd ?? 0) == 0);
+            SalesOrderLinesGridCells.Columns["QuantityThisShipment"].IsHidden = itemLines.All(line => (line.QuantityThisDel ?? 0) == (line.QuantityOrdered ?? 0));
+
             SalesOrderLinesGridCells.RowCount = 0;
             foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderLine salesOrderLine in SelectedHistory.Lines)
             {
@@ -204,6 +200,29 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
                 await DisplaySalesOrderLine(salesOrderLine, SalesOrderLinesGridCells.RowCount - 1);
             }
         }
+
+        // How many columns a comment line spans: from Item to the line total, counting only the columns on show.
+        private int CommentColumnSpan()
+        {
+            string[] spanned = ["PartNo", "QuantityOrdered", "QuantityPreviouslyShipped", "QuantityThisShipment", "QuantityBackordered", "FXDiscountedPrice", "TotalEx"];
+            return spanned.Count(id => SalesOrderLinesGridCells.Columns[id] is Column column && column.IsVisible && !column.IsHidden);
+        }
+
+        // Item cell of a product line: the description, with the part no. and unit beneath it.
+        private static RenderFragment ItemCell(string? partNo, string? description, string? unit) => builder =>
+        {
+            builder.OpenElement(0, "div");
+            builder.AddAttribute(1, "class", "line-item");
+            builder.OpenElement(2, "span");
+            builder.AddAttribute(3, "class", "line-item-desc");
+            builder.AddContent(4, string.IsNullOrWhiteSpace(description) ? partNo : description);
+            builder.CloseElement();
+            builder.OpenElement(5, "span");
+            builder.AddAttribute(6, "class", "line-item-meta");
+            builder.AddContent(7, string.Join(" · ", new[] { partNo, unit }.Where(value => !string.IsNullOrWhiteSpace(value))));
+            builder.CloseElement();
+            builder.CloseElement();
+        };
 
         public Task DisplaySalesOrderLine(JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrderLine salesOrderLine, int row = -1)
         {
@@ -220,10 +239,10 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
 
                 if (salesOrderLine.CommentLine ?? false)
                 {
+                    SalesOrderLinesGridCells["PartNo", row].CustomRenderFragment = null;
                     SalesOrderLinesGridCells["PartNo", row].Value = salesOrderLine.CommentText;
                     SalesOrderLinesGridCells["PartNo", row].IsEditable = IsEditable;
-                    // set a cell span
-                    SalesOrderLinesGridCells["PartNo", row].ColSpan = 10 + ((IsEditable) ? 1 : 0);
+                    SalesOrderLinesGridCells["PartNo", row].ColSpan = CommentColumnSpan();
 
                     if (SalesOrderLinesGridCells.Columns["Bin"] != null)
                     {
@@ -232,9 +251,11 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
                 }
                 else
                 {
+                    string? unit = (salesOrderLine.UnitOfMeasure != null) ? salesOrderLine.UnitOfMeasure.Name : salesOrderLine.SKUUnitName;
+                    SalesOrderLinesGridCells["PartNo", row].ColSpan = 1;
                     SalesOrderLinesGridCells["PartNo", row].Value = salesOrderLine.PartNo;
-                    SalesOrderLinesGridCells["Description", row].Value = salesOrderLine.Description;
-                    SalesOrderLinesGridCells["Unit", row].Value = (salesOrderLine.UnitOfMeasure != null) ? salesOrderLine.UnitOfMeasure.Name : salesOrderLine.SKUUnitName;
+                    SalesOrderLinesGridCells["PartNo", row].IsEditable = false;
+                    SalesOrderLinesGridCells["PartNo", row].CustomRenderFragment = ItemCell(salesOrderLine.PartNo, salesOrderLine.Description, unit);
 
                     Components.Grid.CellType.DecimalCellType quantityCellType = new Components.Grid.CellType.DecimalCellType();
                     quantityCellType.MinValue = 0;
@@ -258,8 +279,6 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
                     SalesOrderLinesGridCells["FXDiscountedPrice", row].IsEditable = IsEditable;
 
                     SalesOrderLinesGridCells["TotalEx", row].Value = salesOrderLine.FXLineTotal - salesOrderLine.FXTaxToCharge;
-                    SalesOrderLinesGridCells["Tax", row].Value = salesOrderLine.FXTaxToCharge;
-                    SalesOrderLinesGridCells["TotalInc", row].Value = salesOrderLine.FXLineTotal;
 
                     if (SalesOrderLinesGridCells.Columns["Bin"] != null)
                     {
@@ -343,116 +362,37 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
         }
         #endregion
         
-        #region "Freight Grid"
+        #region "Order summary"
+        // The summary panel beside the lines replaces the Freight and Totals grids.
 
-        public Task InitialiseFreightGrid()
+        private string Money(decimal? value) => Config.FormattedCurrency(value ?? 0, salesOrder.CurrencyID);
+
+        private static readonly string[] FreightLabels = ["Courier", "Freight 1", "Freight 2"];
+
+        private decimal?[] FreightExTax => [salesOrder.FXCartage1ExGst, salesOrder.FXCartage2ExGst, salesOrder.FXCartage3ExGst];
+
+        private bool HasFreight => FreightExTax.Any(value => (value ?? 0) != 0);
+
+        private decimal PreviousDeliveriesIncTax => salesOrder.Histories.Where(x => x.HistoryNo < SelectedHistory.HistoryNo).Sum(x => x.FXIncGSTTotal ?? 0);
+
+        // Only worth showing when this delivery differs from the whole order (part supplied, backorders or several deliveries).
+        private bool ShowDeliveryTotals => salesOrder.Histories.Count > 1 || (SelectedHistory.FXIncGSTTotal ?? 0) != (salesOrder.FXOrderedIncGSTTotal ?? 0);
+
+        private int LineCount => SelectedHistory.Lines.Count(line => !(line.CommentLine ?? false));
+
+        private Task FreightChanged(int index, ChangeEventArgs e)
         {
-            Components.Grid.CellType.DecimalCellType currencyCellType = new Components.Grid.CellType.DecimalCellType();
-            currencyCellType.MinDecimalPlaces = Config.Currencies[salesOrder.CurrencyID].DecimalPlaces ?? 2;
-            currencyCellType.MaxDecimalPlaces = Config.Currencies[salesOrder.CurrencyID].DecimalPlaces ?? 2;
-
-            FreightGridCells = new Grid.CellArray();
-
-            FreightGridCells.Columns.Add(new Column("FreightLabel", new Components.Grid.CellType.TextCellType(), "") { Width = 8 });
-            FreightGridCells.Columns.Add(new Column("ExTax", currencyCellType, "Ex Tax") { Width = 15 });
-            FreightGridCells.Columns.Add(new Column("Tax", currencyCellType, "Tax") { Width = 10 });
-            FreightGridCells.Columns.Add(new Column("IncTax", currencyCellType, "Inc Tax") { Width = 10 });
-
-            FreightGridCells.RowCount = 3;
-
-            FreightGridCells["FreightLabel", 0].Value = "Courier";
-            FreightGridCells["FreightLabel", 1].Value = "Freight1";
-            FreightGridCells["FreightLabel", 2].Value = "Freight2";
-        
-            return Task.CompletedTask;
-        }
-
-        public async Task FreightGrid_CellChanged((Cell cell, ChangeEventArgs e) args)
-        {
-            if (args.cell.Row == 0)
+            decimal.TryParse(e.Value?.ToString(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out decimal value);
+            return SalesOrderChanged(e, (dtoSalesOrder) =>
             {
-                await SalesOrderChanged(args.e, (dtoSalesOrder) =>
+                switch (index)
                 {
-                    dtoSalesOrder.Cartage1ExGst = decimal.Parse(args.e.Value.ToString());
-                });
-            }
-            else if(args.cell.Row == 1)
-            {
-                await SalesOrderChanged(args.e, (dtoSalesOrder) =>
-                {
-                    dtoSalesOrder.Cartage2ExGst = decimal.Parse(args.e.Value.ToString());
-                });
-            }
-            else if (args.cell.Row == 2)
-            {
-                await SalesOrderChanged(args.e, (dtoSalesOrder) =>
-                {
-                    dtoSalesOrder.Cartage3ExGst = decimal.Parse(args.e.Value.ToString());
-                });
-            }
+                    case 0: dtoSalesOrder.Cartage1ExGst = value; break;
+                    case 1: dtoSalesOrder.Cartage2ExGst = value; break;
+                    default: dtoSalesOrder.Cartage3ExGst = value; break;
+                }
+            });
         }
-        
-        public Task DisplayFreight()
-        {                        
-            FreightGridCells["ExTax", 0].Value = salesOrder.FXCartage1ExGst;
-            FreightGridCells["Tax", 0].Value = salesOrder.FXCartage1Gst;
-            FreightGridCells["IncTax", 0].Value = salesOrder.FXCartage1ExGst + salesOrder.FXCartage1Gst;
-
-            FreightGridCells["ExTax", 1].Value = salesOrder.FXCartage2ExGst;
-            FreightGridCells["Tax", 1].Value = salesOrder.FXCartage2Gst;
-            FreightGridCells["IncTax", 1].Value = salesOrder.FXCartage2ExGst + salesOrder.FXCartage2Gst;
-
-            FreightGridCells["ExTax", 2].Value = salesOrder.FXCartage3ExGst;
-            FreightGridCells["Tax", 2].Value = salesOrder.FXCartage3Gst;
-            FreightGridCells["IncTax", 2].Value = salesOrder.FXCartage3ExGst + salesOrder.FXCartage3Gst;
-
-            FreightGridCells["ExTax", 0].IsEditable = IsEditable;
-            FreightGridCells["ExTax", 1].IsEditable = IsEditable;
-            FreightGridCells["ExTax", 2].IsEditable = IsEditable;
-        
-            return Task.CompletedTask;
-        }
-        #endregion
-
-        #region "Totals Grid"
-        public Task InitialiseTotalsGrid()
-        {            
-            Components.Grid.CellType.DecimalCellType currencyCellType = new Components.Grid.CellType.DecimalCellType();
-            currencyCellType.MinDecimalPlaces = Config.Currencies[salesOrder.CurrencyID].DecimalPlaces ?? 2;
-            currencyCellType.MaxDecimalPlaces = Config.Currencies[salesOrder.CurrencyID].DecimalPlaces ?? 2;
-
-            TotalsGridCells = new Grid.CellArray();
-
-            TotalsGridCells.Columns.Add(new Column("TotalLabel", new Components.Grid.CellType.TextCellType(), "Totals") { Width = 10 });
-            TotalsGridCells.Columns.Add(new Column("ExTax", currencyCellType, "Ex Tax") { Width = 10 });
-            TotalsGridCells.Columns.Add(new Column("Tax", currencyCellType, "Tax") { Width = 10 });
-            TotalsGridCells.Columns.Add(new Column("IncTax", currencyCellType, "Inc Tax") { Width = 10 });
-
-            TotalsGridCells.RowCount = 3;
-
-            TotalsGridCells["TotalLabel", 0].Value = "Ordered";
-            TotalsGridCells["TotalLabel", 1].Value = "Previous";
-            TotalsGridCells["TotalLabel", 2].Value = "This Del.";
-        
-            return Task.CompletedTask;
-        }     
-
-        public Task DisplayTotals()
-        {                                    
-            TotalsGridCells["ExTax", 0].Value = salesOrder.FXOrderedExGSTTotal;
-            TotalsGridCells["Tax", 0].Value = salesOrder.FXOrderedGSTTotal;
-            TotalsGridCells["IncTax", 0].Value = salesOrder.FXOrderedExGSTTotal + salesOrder.FXOrderedGSTTotal;
-
-            TotalsGridCells["ExTax", 1].Value = salesOrder.Histories.Where(x => x.HistoryNo < SelectedHistory.HistoryNo).Sum(x => x.FXExGSTTotal);
-            TotalsGridCells["Tax", 1].Value = salesOrder.Histories.Where(x => x.HistoryNo < SelectedHistory.HistoryNo).Sum(x => x.FXGSTTotal);
-            TotalsGridCells["IncTax", 1].Value = salesOrder.Histories.Where(x => x.HistoryNo < SelectedHistory.HistoryNo).Sum(x => x.FXIncGSTTotal);
-
-            TotalsGridCells["ExTax", 2].Value = SelectedHistory.FXExGSTTotal;
-            TotalsGridCells["Tax", 2].Value = SelectedHistory.FXGSTTotal;
-            TotalsGridCells["IncTax", 2].Value = SelectedHistory.FXIncGSTTotal;
-        
-    return Task.CompletedTask;
-}
         #endregion
 
         #region "Custom Fields Grids"

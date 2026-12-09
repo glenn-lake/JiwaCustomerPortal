@@ -1,22 +1,181 @@
 /* Sales order page layout */
 .header-card {
     margin-bottom: 16px;
+    padding-top: 14px;
+    padding-bottom: 14px;
 }
 
 .header-pill {
     align-self: center;
 }
 
-/* Freight on the left, totals aligned right */
-.totals-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px 24px;
+/* Order details on one line: date, order no., reference, currency, snapshot */
+.order-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(110px, 1fr)) minmax(240px, 1.6fr);
+    gap: 12px 24px;
+    align-items: start;
 }
 
-.totals-block {
-    flex: 0 1 460px;
-    min-width: 0;
+    .order-meta > div {
+        min-width: 0;
+    }
+
+    .order-meta select {
+        max-width: 100%;
+    }
+
+@media (max-width: 900px) {
+    .order-meta {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+}
+
+/* ---------- Lines ---------- */
+.order-lines-count {
+    margin: 0 0 8px;
+    font-size: var(--fontSizeBase200);
+}
+
+/* Wide screens: columns are sized by content, the Item column takes the room and numbers stay on one line.
+   (Below 641px the grid turns each line into a card, which these widths would break.) */
+@media (min-width: 641px) {
+    ::deep #SalesOrderLines .data-table {
+        table-layout: auto;
+    }
+
+    ::deep #SalesOrderLines th {
+        white-space: nowrap;
+        vertical-align: bottom;
+        min-width: 0;
+    }
+
+    ::deep #SalesOrderLines td {
+        vertical-align: top;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    ::deep #SalesOrderLines [data-col="ItemNo"] {
+        width: 1%;
+        white-space: nowrap;
+        color: var(--colorNeutralForeground3);
+    }
+
+    ::deep #SalesOrderLines [data-col="PartNo"] {
+        width: auto;
+        min-width: 220px;
+    }
+
+    ::deep #SalesOrderLines [data-col="QuantityOrdered"],
+    ::deep #SalesOrderLines [data-col="QuantityPreviouslyShipped"],
+    ::deep #SalesOrderLines [data-col="QuantityThisShipment"],
+    ::deep #SalesOrderLines [data-col="QuantityBackordered"],
+    ::deep #SalesOrderLines [data-col="FXDiscountedPrice"],
+    ::deep #SalesOrderLines [data-col="TotalEx"] {
+        width: 1%;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    ::deep #SalesOrderLines td[data-col="TotalEx"] {
+        font-weight: var(--fontWeightSemibold);
+    }
+
+    ::deep #SalesOrderLines [data-col="Bin"] {
+        width: 1%;
+    }
+}
+
+/* Editable number cells: a sensible width instead of the full column */
+::deep #SalesOrderLines td[data-col="QuantityOrdered"] input,
+::deep #SalesOrderLines td[data-col="FXDiscountedPrice"] input {
+    width: 96px;
+    text-align: right;
+}
+
+::deep .line-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+::deep .line-item-desc {
+    font-weight: var(--fontWeightSemibold);
+    color: var(--colorNeutralForeground1);
+}
+
+::deep .line-item-meta {
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+/* ---------- Summary ---------- */
+.order-summary {
+    width: 100%;
+    max-width: 380px;
+    margin: 16px 0 0 auto;
+    padding: 14px 16px;
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusLarge, 8px);
+}
+
+    .order-summary hr {
+        margin: 10px 0;
+        border: 0;
+        border-top: 1px solid var(--colorNeutralStroke2);
+    }
+
+.order-summary-title {
+    margin: 0 0 6px;
+    font-size: var(--fontSizeBase300);
+    font-weight: var(--fontWeightSemibold);
+}
+
+.order-summary-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 3px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+    .order-summary-row > span:last-child {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+.order-summary-total {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--colorNeutralStroke2);
+    font-size: var(--fontSizeBase400);
+    font-weight: var(--fontWeightSemibold);
+}
+
+.order-summary-currency {
+    font-size: var(--fontSizeBase200);
+    font-weight: var(--fontWeightRegular);
+    color: var(--colorNeutralForeground3);
+}
+
+.order-freight-input {
+    width: 120px;
+    min-height: 30px;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .order-summary {
+        max-width: none;
+    }
+}
+
+/* Narrow screens: the line number adds nothing to a card */
+@media (max-width: 640px) {
+    ::deep #SalesOrderLines td[data-col="ItemNo"] {
+        display: none;
+    }
 }
