@@ -99,6 +99,7 @@ namespace JiwaCustomerPortal
             app.UseAntiforgery();
 
             app.MapPortalAuthenticationEndpoints();
+            app.MapProductImageEndpoint();
 
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
