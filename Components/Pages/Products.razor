@@ -6,6 +6,7 @@
 @using System.Text.Json
 @using JiwaCustomerPortal.Components.AutoQueryGrid
 @using ServiceStack
+@inject ILogger<Products> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 
@@ -76,7 +77,7 @@
                         @{
                             ProductGalleryImage? productImage = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex);
                         }
-                        <img src="@productImage?.Source" alt="@productImage?.Title" />
+                        <img src="@productImage?.Source" alt="@ProductImageAlt(productImage)" />
                     </div>
 
                     @if (SelectedProduct.GalleryImages.Count > 1)
@@ -86,7 +87,7 @@
                             {
                                 bool isActive = galleryImage.Index == SelectedProductImageIndex;
                                 <FluentButton Size="ButtonSize.Small" Appearance="@(isActive ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
-                                              IconStart="@(new Icons.Regular.Size16.Image())" Title="@galleryImage.Title"
+                                              IconStart="@(new Icons.Regular.Size16.Image())" Title="@($"Show {galleryImage.Title}")" aria-pressed="@(isActive ? "true" : "false")"
                                               OnClick="(() => SelectedProductImageIndex = galleryImage.Index)">@galleryImage.Title</FluentButton>
                             }
                         </div>
@@ -197,7 +198,7 @@
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -304,7 +305,7 @@
                     string mime = GetMimeTypeFromFileName(image.PhysicalFileName);
                     string base64 = Convert.ToBase64String(image.FileBinary);
                     string source = $"data:{mime};base64,{base64}";
-                    galleryImages.Add(new ProductGalleryImage() { Index = imageIndex++, Source = source, Title = image.Title ?? $"Image {galleryImages.Count + 1}" });
+                    galleryImages.Add(new ProductGalleryImage() { Index = imageIndex++, Source = source, Title = string.IsNullOrWhiteSpace(image.Title) ? $"Image {galleryImages.Count + 1}" : image.Title });
                 }
             }
         }
@@ -341,7 +342,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
 
         return null;
@@ -378,6 +379,19 @@
 
         return pricing.Price;
     } 
+
+    // Alt text for the large product image: the product description, plus the image title when it adds something.
+    private string ProductImageAlt(ProductGalleryImage? image)
+    {
+        string? description = SelectedProduct?.Product.Description;
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            description = string.IsNullOrWhiteSpace(SelectedProduct?.Product.PartNo) ? "Product image" : SelectedProduct.Product.PartNo;
+        }
+        return image == null || string.IsNullOrWhiteSpace(image.Title) || image.Title == SelectedProduct?.Product.PartNo || image.Title == description
+            ? description
+            : $"{description} ({image.Title})";
+    }
 
     private string ProductCategoryPath(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR product)
     {
@@ -458,7 +472,7 @@
         }
         else
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
     }       
 
@@ -490,7 +504,7 @@
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
         finally
         {

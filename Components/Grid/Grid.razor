@@ -40,7 +40,7 @@
                                             @if (cell.IsEditable)
                                             {
                                                 <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" OnClick="_ => OnCellButtonClicked(cell)"
-                                                              Title="@(buttonCellType.ButtonType switch { CellType.ButtonCellType.ButtonTypes.Bin => "Delete", CellType.ButtonCellType.ButtonTypes.Edit => "Edit", _ => "Look up" })"
+                                                              Title="@ButtonLabel(buttonCellType, row)" aria-label="@ButtonLabel(buttonCellType, row)"
                                                               IconStart="@(buttonCellType.ButtonType switch { CellType.ButtonCellType.ButtonTypes.Bin => (Icon)new Icons.Regular.Size20.Delete().WithColor(Color.Error), CellType.ButtonCellType.ButtonTypes.Edit => new Icons.Regular.Size20.Edit(), _ => new Icons.Regular.Size20.Search() })" />
                                             }
                                         </td>
@@ -52,11 +52,11 @@
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(cell.HorizontalAlignment) colspan="@cell.ColSpan">
                                                 @if (!(cell.Value is null) && (bool)cell.Value)
                                                 {
-                                                    <input type="checkbox" id="@Cells[column.Id, row].Key" checked @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
+                                                    <input type="checkbox" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" checked @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
                                                 }
                                                 else
                                                 {
-                                                    <input type="checkbox" id="@Cells[column.Id, row].Key" @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
+                                                    <input type="checkbox" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
                                                 }
                                             </td>
                                         }
@@ -65,11 +65,11 @@
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(cell.HorizontalAlignment) colspan="@cell.ColSpan">
                                                 @if (!(cell.Value is null) && (bool)cell.Value)
                                                 {
-                                                    <input type="checkbox" disabled id="@Cells[column.Id, row].Key" checked>
+                                                    <input type="checkbox" disabled aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" checked>
                                                 }
                                                 else
                                                 {
-                                                    <input type="checkbox" disabled id="@Cells[column.Id, row].Key">
+                                                    <input type="checkbox" disabled aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key">
                                                 }
                                             </td>
                                         }
@@ -80,7 +80,7 @@
                                         if (cell.IsEditable)
                                         {
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(cell.HorizontalAlignment) colspan="@cell.ColSpan">
-                                                <select class="cell-input" name="@Cells[column.Id, row].Key" id="@Cells[column.Id, row].Key" @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
+                                                <select class="cell-input" name="@Cells[column.Id, row].Key" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" @onchange="async (e) => { await OnCellValueChanged(cell, e); }">
                                                     @foreach (var item in comboCellType.ComboKeyValuePairs)
                                                     {
                                                         if (cell.Value != null && cell.Value.ToString() == @item.Key)
@@ -121,7 +121,7 @@
                                             }
 
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(dateCellType.HorizontalAlignment) colspan="@cell.ColSpan">
-                                                <input type="date" class="cell-input" id="@Cells[column.Id, row].Key" style="@StyleHorizontalAlignment(dateCellType.HorizontalAlignment)" value="@dateValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
+                                                <input type="date" class="cell-input" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" style="@StyleHorizontalAlignment(dateCellType.HorizontalAlignment)" value="@dateValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
                                             </td>
                                         }
                                         else
@@ -145,11 +145,11 @@
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(decimalCellType.HorizontalAlignment) colspan="@cell.ColSpan">
                                                 @if (cell.Value is null || cell.Value == "")
                                                 {
-                                                    <input type="number" class="cell-input" id="@Cells[column.Id, row].Key" value="" style="@StyleHorizontalAlignment(decimalCellType.HorizontalAlignment)" step="@(Math.Pow(10, (double)-decimalCellType.MinDecimalPlaces))" min="@decimalCellType.MinValue" max="@decimalCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
+                                                    <input type="number" class="cell-input" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" value="" style="@StyleHorizontalAlignment(decimalCellType.HorizontalAlignment)" step="@(Math.Pow(10, (double)-decimalCellType.MinDecimalPlaces))" min="@decimalCellType.MinValue" max="@decimalCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
                                                 }
                                                 else
                                                 {
-                                                    <input type="number" class="cell-input" id="@Cells[column.Id, row].Key" value="@Config.FormattedDecimals((decimal)cell.Value, decimalCellType.MinDecimalPlaces)" style="@StyleHorizontalAlignment(decimalCellType.HorizontalAlignment)" step="@(Math.Pow(10, (double)-decimalCellType.MinDecimalPlaces))" min="@decimalCellType.MinValue" max="@decimalCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
+                                                    <input type="number" class="cell-input" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" value="@Config.FormattedDecimals((decimal)cell.Value, decimalCellType.MinDecimalPlaces)" style="@StyleHorizontalAlignment(decimalCellType.HorizontalAlignment)" step="@(Math.Pow(10, (double)-decimalCellType.MinDecimalPlaces))" min="@decimalCellType.MinValue" max="@decimalCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
                                                 }
                                             </td>
                                         }
@@ -171,7 +171,7 @@
                                         if (cell.IsEditable)
                                         {
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(integerCellType.HorizontalAlignment) colspan="@cell.ColSpan">
-                                                <input type="number" class="cell-input" id="@Cells[column.Id, row].Key" value="@cell.Value" style="@StyleHorizontalAlignment(integerCellType.HorizontalAlignment)" step="1" min="@integerCellType.MinValue" max="@integerCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
+                                                <input type="number" class="cell-input" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" value="@cell.Value" style="@StyleHorizontalAlignment(integerCellType.HorizontalAlignment)" step="1" min="@integerCellType.MinValue" max="@integerCellType.MaxValue" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
                                             </td>
                                         }
                                         else
@@ -192,7 +192,7 @@
                                         if (cell.IsEditable)
                                         {
                                             <td data-label="@column.Caption" class=@ClassHorizontalAlignment(textCellType.HorizontalAlignment) colspan="@cell.ColSpan">
-                                                <input type="text" class="cell-input" id="@Cells[column.Id, row].Key" style="@StyleHorizontalAlignment(textCellType.HorizontalAlignment)" value="@cell.Value" maxlength="@textCellType.MaxLength" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
+                                                <input type="text" class="cell-input" aria-label="@CellLabel(column, row)" id="@Cells[column.Id, row].Key" style="@StyleHorizontalAlignment(textCellType.HorizontalAlignment)" value="@cell.Value" maxlength="@textCellType.MaxLength" @onchange="@(async (e) => { await OnCellValueChanged(cell, e); })">
                                             </td>
                                         }
                                         else

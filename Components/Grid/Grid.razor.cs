@@ -31,6 +31,42 @@ namespace JiwaCustomerPortal.Components.Grid
             await CellButtonClicked.InvokeAsync(cell);
         }               
                       
+        // A short name for a row, for screen readers: the first non-empty, read-only text cell (eg the contact name or part no.).
+        private string? RowName(int row)
+        {
+            foreach (Column column in Cells.Columns.Where(x => x.IsVisible && !x.IsHidden).OrderBy(x => x.ColumnNo))
+            {
+                Cell cell = Cells[column.Id, row];
+                if (cell.CellType is TextCellType && !cell.IsEditable && cell.CustomRenderFragment == null && !string.IsNullOrWhiteSpace(cell.Value?.ToString()))
+                {
+                    return cell.Value!.ToString();
+                }
+            }
+
+            return null;
+        }
+
+        // Accessible name for an input cell: the column caption, plus the row so each one is distinct.
+        private string CellLabel(Column column, int row)
+        {
+            string caption = string.IsNullOrWhiteSpace(column.Caption) ? column.Id : column.Caption;
+            string? rowName = RowName(row);
+            return rowName == null ? $"{caption}, row {row + 1}" : $"{caption} for {rowName}";
+        }
+
+        // Accessible name for a button cell, eg "Edit Jane Jones".
+        private string ButtonLabel(ButtonCellType buttonCellType, int row)
+        {
+            string verb = buttonCellType.ButtonType switch
+            {
+                ButtonCellType.ButtonTypes.Bin => "Delete",
+                ButtonCellType.ButtonTypes.Edit => "Edit",
+                _ => "Look up"
+            };
+            string? rowName = RowName(row);
+            return rowName == null ? $"{verb} row {row + 1}" : $"{verb} {rowName}";
+        }
+
         public static string ClassHorizontalAlignment(Components.Grid.CellType.ICellType.HAlignment HorizontalAlignment)
         {
             switch (HorizontalAlignment)

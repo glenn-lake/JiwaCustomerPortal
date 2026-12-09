@@ -19,12 +19,12 @@ else
                 }
             </span>
         </summary>
-        <div class="user-menu-panel" role="menu">
-            <a href="/User/Profile" role="menuitem">Profile</a>
-            <a href="/User/ChangePassword" role="menuitem">Change password</a>
+        <div class="user-menu-panel">
+            <a href="/User/Profile">Profile</a>
+            <a href="/User/ChangePassword">Change password</a>
             <form method="post" action="/account/signout">
                 <AntiforgeryToken />
-                <button type="submit" role="menuitem">Sign out</button>
+                <button type="submit">Sign out</button>
             </form>
         </div>
     </details>

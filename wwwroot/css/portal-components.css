@@ -90,11 +90,31 @@
 
         .data-table th.sortable {
             cursor: pointer;
+            padding: 0;
         }
 
             .data-table th.sortable:hover {
                 background: var(--colorNeutralBackground2Hover);
             }
+
+        /* The sortable header's button fills the cell and looks like plain header text */
+        .data-table .th-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            padding: 8px 12px;
+            font: inherit;
+            color: inherit;
+            text-align: inherit;
+            justify-content: inherit;
+            background: none;
+            border: 0;
+            cursor: pointer;
+        }
+
+        .data-table th.text-end .th-button { justify-content: flex-end; }
+        .data-table th.text-center .th-button { justify-content: center; }
 
     .data-table td {
         padding: 6px 12px;
@@ -300,6 +320,11 @@
             background: var(--colorNeutralBackground1);
             border: 1px solid var(--colorNeutralStroke2);
             border-radius: 999px;
+        }
+
+        .data-table-cards.has-header-chips thead th .th-button {
+            width: auto;
+            padding: 0;
         }
 
         .data-table-cards.has-header-chips thead th[data-caption=""],
@@ -532,4 +557,61 @@ fluent-tablist {
 
 .split-layout > * {
     min-width: 0;
+}
+
+/* ---------- Keyboard focus ----------
+   Fluent components draw their own focus ring; these cover the plain HTML controls used in tables, dialogs and forms. */
+.data-table .th-button:focus-visible,
+.data-table tbody tr[tabindex]:focus-visible,
+.cell-input:focus-visible,
+.portal-select:focus-visible,
+.data-table input[type="checkbox"]:focus-visible,
+.viewing-as-banner a:focus-visible,
+.viewing-as-banner button:focus-visible,
+.user-menu-panel a:focus-visible,
+.user-menu-panel button:focus-visible {
+    outline: 2px solid var(--colorStrokeFocus2);
+    outline-offset: 2px;
+}
+
+/* Rows sit inside a scrolling wrapper, so draw their ring inside the row */
+.data-table tbody tr[tabindex]:focus-visible {
+    outline-offset: -2px;
+}
+
+    .data-table tbody tr[tabindex]:focus-visible td {
+        background: var(--colorSubtleBackgroundHover);
+    }
+
+.data-table .th-button:focus-visible {
+    outline-offset: -2px;
+}
+
+/* The dialog itself takes focus when it opens (so screen readers start inside it); it needs no ring of its own */
+.portal-dialog:focus {
+    outline: none;
+}
+
+/* Skip link (MainLayout): off screen until it gets keyboard focus */
+.skip-link {
+    position: absolute;
+    left: 8px;
+    top: -100px;
+    z-index: 3000;
+    padding: 8px 16px;
+    background: var(--colorNeutralBackground1);
+    color: var(--colorBrandForeground1);
+    font-weight: var(--fontWeightSemibold);
+    border-radius: var(--borderRadiusMedium, 4px);
+    box-shadow: var(--shadow16);
+}
+
+    .skip-link:focus {
+        top: 8px;
+        outline: 2px solid var(--colorStrokeFocus2);
+    }
+
+/* The content area takes focus from the skip link; no ring needed for that */
+#main-content:focus {
+    outline: none;
 }
