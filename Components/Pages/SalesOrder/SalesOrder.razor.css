@@ -12,7 +12,7 @@
 /* Order details on one line: date, order no., reference, currency, snapshot */
 .order-meta {
     display: grid;
-    grid-template-columns: repeat(4, minmax(110px, 1fr)) minmax(240px, 1.6fr);
+    grid-template-columns: repeat(4, minmax(110px, 1fr)) minmax(200px, 1.3fr);
     gap: 12px 24px;
     align-items: start;
 }
@@ -22,6 +22,7 @@
     }
 
     .order-meta select {
+        width: 100%;
         max-width: 100%;
     }
 
@@ -92,22 +93,6 @@
 ::deep #SalesOrderLines td[data-col="FXDiscountedPrice"] input {
     width: 96px;
     text-align: right;
-}
-
-::deep .line-item {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-::deep .line-item-desc {
-    font-weight: var(--fontWeightSemibold);
-    color: var(--colorNeutralForeground1);
-}
-
-::deep .line-item-meta {
-    font-size: var(--fontSizeBase200);
-    color: var(--colorNeutralForeground3);
 }
 
 /* ---------- Summary ---------- */

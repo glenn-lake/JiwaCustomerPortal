@@ -1,0 +1,101 @@
+.line-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.line-item-desc {
+    font-weight: var(--fontWeightSemibold);
+    color: var(--colorNeutralForeground1);
+}
+
+.line-item-meta {
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+/* "Details" toggle: a small link-style summary that opens a two-column list under the item */
+.line-item-details {
+    margin-top: 2px;
+}
+
+    .line-item-details > summary {
+        width: fit-content;
+        cursor: pointer;
+        font-size: var(--fontSizeBase200);
+        color: var(--colorBrandForegroundLink);
+        list-style: none;
+        border-radius: 4px;
+    }
+
+        .line-item-details > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .line-item-details > summary::before {
+            content: "▸";
+            display: inline-block;
+            width: 1em;
+            transition: transform 0.15s ease;
+        }
+
+        .line-item-details > summary:hover {
+            text-decoration: underline;
+        }
+
+        .line-item-details > summary:focus-visible {
+            outline: 2px solid var(--colorStrokeFocus2);
+            outline-offset: 2px;
+        }
+
+    .line-item-details[open] > summary::before {
+        transform: rotate(90deg);
+    }
+
+    .line-item-details dl {
+        display: grid;
+        grid-template-columns: max-content max-content;
+        gap: 2px 20px;
+        margin: 6px 0 2px;
+        padding: 8px 12px;
+        font-size: var(--fontSizeBase200);
+        background: var(--colorNeutralBackground2);
+        border-radius: 6px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .line-item-details dt {
+        color: var(--colorNeutralForeground3);
+        font-weight: var(--fontWeightRegular);
+    }
+
+    .line-item-details dd {
+        margin: 0;
+        text-align: right;
+        color: var(--colorNeutralForeground1);
+    }
+
+    .line-item-details .line-item-serials {
+        max-width: 28ch;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .line-item-details > summary::before {
+        transition: none;
+    }
+}
+
+/* On a phone card the item sits on the right; keep the details list left-aligned and full width */
+@media (max-width: 640px) {
+    .line-item {
+        align-items: flex-end;
+        text-align: right;
+    }
+
+    .line-item-details dl {
+        text-align: left;
+    }
+}
