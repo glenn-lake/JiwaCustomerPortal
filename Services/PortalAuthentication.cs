@@ -22,6 +22,9 @@ public static class PortalAuthentication
 {
     public const string Scheme = CookieAuthenticationDefaults.AuthenticationScheme;
     public const string SessionClaimType = "jiwa_portal_session";
+    // Staff can view the portal as one customer at a time; the chosen debtor is held in these claims (staff sessions only).
+    public const string ViewingDebtorIdClaimType = "jiwa_viewing_debtor_id";
+    public const string ViewingDebtorNameClaimType = "jiwa_viewing_debtor_name";
     private const string ValidatedAtItem = "jiwa_validated_at";
     private static readonly TimeSpan RevalidationInterval = TimeSpan.FromMinutes(2);
 
@@ -29,6 +32,7 @@ public static class PortalAuthentication
     {
         services.AddMemoryCache();
         services.AddSingleton<PortalSignInTicketProtector>();
+        services.AddSingleton<PortalViewAsTicketProtector>();
         services.AddAuthentication(Scheme)
             .AddCookie(options =>
             {
@@ -155,7 +159,69 @@ public static class PortalAuthentication
             return Results.LocalRedirect(SafeReturnUrl(returnUrl ?? "/User/SignOut"));
         });
 
+        // Staff "view as customer": the Customers page protects the chosen debtor in a short-lived ticket bound to the staff
+        // member, and the browser POSTs it here. No antiforgery token: a ticket can only be minted by this server, for this staff member.
+        endpoints.MapPost("/account/view-as", async (HttpContext context, [FromForm] string? token, PortalViewAsTicketProtector protector, ILoggerFactory loggerFactory) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            WebPortalUserSession? session = GetSession(context.User);
+            if (session?.AuthProvider != "credentials" || string.IsNullOrEmpty(token)
+                || !protector.TryUnprotect(token, out PortalViewAsTicket? ticket)
+                || ticket.StaffID != session.JiwaStaffID)
+            {
+                return Results.Redirect("/Customers");
+            }
+
+            JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.Debtor debtor;
+            try
+            {
+                // Reading the debtor with the staff member's own Jiwa session also checks they may see it.
+                debtor = await JiwaAPI.GetAsync(new DebtorGETRequest { DebtorID = ticket.DebtorID }, jiwaAPISessionId: session.Id);
+            }
+            catch (Exception ex)
+            {
+                loggerFactory.CreateLogger("PortalAuthentication").LogWarning(ex, "View as customer failed for debtor {DebtorID}.", ticket.DebtorID);
+                return Results.Redirect("/Customers");
+            }
+
+            await ReplaceViewingDebtorAsync(context, debtor.DebtorID, $"{debtor.AccountNo} - {debtor.Name}");
+            return Results.LocalRedirect(SafeReturnUrl(ticket.ReturnUrl ?? "/"));
+        }).DisableAntiforgery();
+
+        // Ends "view as customer". Posted from the banner form, which carries an antiforgery token.
+        endpoints.MapPost("/account/view-as/end", async (HttpContext context, [FromForm] string? returnUrl) =>
+        {
+            if (GetSession(context.User)?.AuthProvider == "credentials")
+            {
+                await ReplaceViewingDebtorAsync(context, null, null);
+            }
+
+            return Results.LocalRedirect(SafeReturnUrl(returnUrl ?? "/Customers"));
+        });
+
         return endpoints;
+    }
+
+    public static (string? DebtorID, string? DebtorName) GetViewingDebtor(ClaimsPrincipal? principal)
+        => (principal?.FindFirst(ViewingDebtorIdClaimType)?.Value, principal?.FindFirst(ViewingDebtorNameClaimType)?.Value);
+
+    // Re-issues the cookie with the viewing-debtor claims replaced, keeping its other claims and properties (expiry, remember me).
+    private static async Task ReplaceViewingDebtorAsync(HttpContext context, string? debtorID, string? debtorName)
+    {
+        AuthenticateResult result = await context.AuthenticateAsync(Scheme);
+        if (!result.Succeeded || result.Principal?.Identity is not ClaimsIdentity identity)
+        {
+            return;
+        }
+
+        List<Claim> claims = identity.Claims.Where(c => c.Type is not (ViewingDebtorIdClaimType or ViewingDebtorNameClaimType)).ToList();
+        if (!string.IsNullOrEmpty(debtorID))
+        {
+            claims.Add(new Claim(ViewingDebtorIdClaimType, debtorID));
+            claims.Add(new Claim(ViewingDebtorNameClaimType, debtorName ?? debtorID));
+        }
+
+        await context.SignInAsync(Scheme, new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme)), result.Properties ?? new AuthenticationProperties());
     }
 
     // Only allow redirects within this site.
@@ -295,5 +361,36 @@ public sealed class PortalSignInTicketProtector
         }
 
         return true;
+    }
+}
+
+public sealed record PortalViewAsTicket(string StaffID, string DebtorID, string? ReturnUrl);
+
+public sealed class PortalViewAsTicketProtector
+{
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(2);
+    private readonly ITimeLimitedDataProtector protector;
+
+    public PortalViewAsTicketProtector(IDataProtectionProvider provider)
+    {
+        protector = provider.CreateProtector("JiwaCustomerPortal.PortalViewAsTicket.v1").ToTimeLimitedDataProtector();
+    }
+
+    public string Protect(string staffID, string debtorID, string? returnUrl)
+        => protector.Protect(JsonSerializer.Serialize(new PortalViewAsTicket(staffID, debtorID, returnUrl)), Lifetime);
+
+    public bool TryUnprotect(string token, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out PortalViewAsTicket? ticket)
+    {
+        ticket = null;
+        try
+        {
+            ticket = JsonSerializer.Deserialize<PortalViewAsTicket>(protector.Unprotect(token));
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or JsonException)
+        {
+            return false;
+        }
+
+        return ticket != null && !string.IsNullOrEmpty(ticket.StaffID) && !string.IsNullOrEmpty(ticket.DebtorID);
     }
 }

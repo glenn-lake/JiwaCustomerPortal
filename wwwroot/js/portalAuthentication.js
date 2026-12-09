@@ -12,3 +12,17 @@ export function completeSignIn(token) {
     document.body.appendChild(form);
     form.submit();
 }
+
+// Posts a server-issued ticket (such as the "view as customer" ticket) to an endpoint as a form, so the browser follows the redirect.
+export function postTicket(action, token) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = action;
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'token';
+    input.value = token;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
