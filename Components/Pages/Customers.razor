@@ -2,7 +2,6 @@
 @page "/Customers/{AccountNo}"
 @using JiwaCustomerPortal.Components.Customer
 @attribute [type: RenderModeInteractiveServer]
-@using JiwaCustomerPortal.Components.AutoQueryGrid.Debtor
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject JiwaCustomerPortal.Services.PortalViewAsTicketProtector ViewAsTicketProtector
@@ -19,18 +18,77 @@
 
 <PageHeader Title="Customers" Subtitle="Find a customer to see their orders, quotes, billing and contacts, or view the portal as they see it." />
 
-<div class="split-layout">
-    <div class="surface">
-        <JiwaDebtorsAutoQuerySelection
-            ItemSelectedCallbackMethod="@ItemSelected"
-            InitialAccountNo="@(AccountNo ?? Debtor?.AccountNo)"
-            NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-            APIExceptionCallbackMethod="@APIException"
-            CompactNavigationButtons="true">
-        </JiwaDebtorsAutoQuerySelection>
-    </div>
+<div class="customers-layout">
+    @* ---------- Customer list ---------- *@
+    <section class="surface customer-list-panel" aria-label="Customer list">
+        <div class="customer-list-toolbar">
+            <FluentTextInput Class="customer-search" Placeholder="Search account no. or name" aria-label="Search customers"
+                             Immediate="true" ImmediateDelay="250"
+                             @bind-Value="searchText" @bind-Value:after="SearchChanged">
+                <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+            </FluentTextInput>
+            <label class="visually-hidden" for="customer-sort">Sort customers by</label>
+            <select id="customer-sort" class="portal-select customer-sort" value="@sortBy" @onchange="SortChanged">
+                <option value="AccountNo">Account no.</option>
+                <option value="Name">Name</option>
+                <option value="-CurrentBalance">Highest balance</option>
+            </select>
+        </div>
 
-    <div>
+        <p class="customer-list-count text-muted" role="status">
+            @if (customerTotal == 0 && !listLoading)
+            {
+                @(string.IsNullOrWhiteSpace(searchText) ? "No customers" : $"No customers match “{searchText}”")
+            }
+            else if (customerTotal > 0)
+            {
+                @($"{customerSkip + 1}–{customerSkip + customers.Count} of {customerTotal} customers · balances in {Config.LocalCurrency.ShortName}")
+            }
+        </p>
+
+        <ul class="customer-list">
+            @foreach (var customer in customers)
+            {
+                bool selected = string.Equals(customer.DebtorID, Debtor?.DebtorID, StringComparison.Ordinal);
+                <li>
+                    <button type="button" class="customer-row @(selected ? "is-selected" : null)" aria-current="@(selected ? "true" : null)"
+                            @onclick="() => ItemSelected(customer, true)">
+                        <span class="customer-row-main">
+                            <span class="customer-row-name">@customer.Name</span>
+                            <span class="customer-row-meta">
+                                <span class="customer-row-account">@customer.AccountNo?.Trim()</span>
+                                @if (!string.IsNullOrWhiteSpace(customer.Address3))
+                                {
+                                    <span> · @customer.Address3.Trim()</span>
+                                }
+                            </span>
+                        </span>
+                        <span class="customer-row-side">
+                            <span class="customer-row-balance" title="@($"Total balance in {Config.LocalCurrency.ShortName}, all currencies")">@Config.FormattedCurrency(customer.CurrentBalance ?? 0, Config.LocalCurrency.RecID)</span>
+                            @if (customer.AccountOnHold == true)
+                            {
+                                <span class="pill pill-warning">On hold</span>
+                            }
+                        </span>
+                    </button>
+                </li>
+            }
+        </ul>
+
+        @if (customerTotal > PageSize)
+        {
+            <div class="customer-list-pager">
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconStart="@(new Icons.Regular.Size16.ChevronLeft())"
+                              Disabled="@(customerSkip == 0 || listLoading)" OnClick="@(() => ChangePage(-1))">Previous</FluentButton>
+                <span class="text-muted">Page @(customerSkip / PageSize + 1) of @((customerTotal + PageSize - 1) / PageSize)</span>
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconEnd="@(new Icons.Regular.Size16.ChevronRight())"
+                              Disabled="@(customerSkip + PageSize >= customerTotal || listLoading)" OnClick="@(() => ChangePage(1))">Next</FluentButton>
+            </div>
+        }
+    </section>
+
+    @* ---------- Selected customer ---------- *@
+    <section class="customer-detail" aria-label="Selected customer">
         @if (Debtor is null)
         {
             <div class="surface empty-panel">
@@ -40,48 +98,91 @@
         }
         else
         {
-            <div class="surface">
-                <div class="customer-summary-header">
-                    <div>
-                        <h2 class="section-title" style="margin:0">@Debtor.Name</h2>
-                        <span class="text-muted">Account @Debtor.AccountNo</span>
+            <div class="surface customer-card">
+                <div class="customer-card-header">
+                    <div class="customer-card-title">
+                        <h2 @ref="detailHeading" tabindex="-1">@Debtor.Name</h2>
+                        <div class="customer-card-subtitle">
+                            <span>Account <span class="customer-row-account">@Debtor.AccountNo?.Trim()</span></span>
+                            @if (Debtor.AccountOnHold == true)
+                            {
+                                <span class="pill pill-warning">On hold</span>
+                            }
+                            @if (Debtor.DebtorID == WebPortalUserSessionStateContainer.ViewingDebtorID)
+                            {
+                                <span class="pill pill-brand">Viewing now</span>
+                            }
+                        </div>
                     </div>
-                    @if (Debtor.DebtorID == WebPortalUserSessionStateContainer.ViewingDebtorID)
-                    {
-                        <span class="pill pill-brand">Viewing now</span>
-                    }
+                    <div class="customer-card-actions">
+                        <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="@(() => ViewAs("/"))">View as customer</FluentButton>
+                    </div>
                 </div>
 
-                <dl class="detail-list">
-                    <dt>Address</dt>
-                    <dd>@string.Join(", ", new[] { Debtor.Address1, Debtor.Address2, Debtor.Address3, Debtor.Address4, Debtor.Postcode }.Where(s => !string.IsNullOrWhiteSpace(s)))</dd>
-                    <dt>Contacts</dt>
-                    <dd>@(Debtor.ContactNames?.Count ?? 0)</dd>
+                <div class="customer-stats">
                     @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorBalance balance in Debtor.Balances ?? new())
                     {
-                        <dt>Balance (@balance.CurrencyShortName)</dt>
-                        <dd>@Config.FormattedCurrency(balance.FXTotal, balance.CurrencyID)</dd>
+                        <div class="customer-stat">
+                            <span class="customer-stat-label">Balance (@balance.CurrencyShortName)</span>
+                            <span class="customer-stat-value">@Config.FormattedCurrency(balance.FXTotal, balance.CurrencyID)</span>
+                        </div>
+                    }
+                    @if ((Debtor.CreditLimit ?? 0) != 0)
+                    {
+                        <div class="customer-stat">
+                            <span class="customer-stat-label">Credit limit</span>
+                            <span class="customer-stat-value">@Config.FormattedCurrency(Debtor.CreditLimit, Config.LocalCurrency.RecID)</span>
+                        </div>
+                    }
+                    @if (Debtor.LastPaymentDate is DateTime lastPayment)
+                    {
+                        <div class="customer-stat">
+                            <span class="customer-stat-label">Last payment</span>
+                            <span class="customer-stat-value">@lastPayment.ToString("d")</span>
+                        </div>
+                    }
+                </div>
+
+                <dl class="customer-facts">
+                    <dt>Address</dt>
+                    <dd>@AddressText</dd>
+                    @if (!string.IsNullOrWhiteSpace(Debtor.Phone))
+                    {
+                        <dt>Phone</dt>
+                        <dd><a href="tel:@Debtor.Phone.Trim()">@Debtor.Phone.Trim()</a></dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Debtor.EmailAddress))
+                    {
+                        <dt>Email</dt>
+                        <dd><a href="mailto:@Debtor.EmailAddress.Trim()">@Debtor.EmailAddress.Trim()</a></dd>
                     }
                 </dl>
+            </div>
 
-                <div class="form-actions">
-                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Orders")" IconStart="@(new Icons.Regular.Size20.Receipt())">Orders</FluentAnchorButton>
-                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Quotes")" IconStart="@(new Icons.Regular.Size20.DocumentText())">Quotes</FluentAnchorButton>
-                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Billing")" IconStart="@(new Icons.Regular.Size20.Money())">Billing</FluentAnchorButton>
-                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Account")" IconStart="@(new Icons.Regular.Size20.Building())">Contacts</FluentAnchorButton>
-                </div>
+            <nav class="customer-links" aria-label="@($"{Debtor.Name} records")">
+                <a class="customer-link" href="@StaffCustomerPath.For(Debtor.AccountNo, "Orders")">
+                    <FluentIcon Value="@(new Icons.Regular.Size24.Receipt())" Color="Color.Accent" />
+                    <span><strong>Orders</strong><span class="text-muted">Sales orders and deliveries</span></span>
+                </a>
+                <a class="customer-link" href="@StaffCustomerPath.For(Debtor.AccountNo, "Quotes")">
+                    <FluentIcon Value="@(new Icons.Regular.Size24.DocumentText())" Color="Color.Accent" />
+                    <span><strong>Quotes</strong><span class="text-muted">Open and past quotes</span></span>
+                </a>
+                <a class="customer-link" href="@StaffCustomerPath.For(Debtor.AccountNo, "Billing")">
+                    <FluentIcon Value="@(new Icons.Regular.Size24.Money())" Color="Color.Accent" />
+                    <span><strong>Billing</strong><span class="text-muted">Invoices, payments and balance</span></span>
+                </a>
+                <a class="customer-link" href="@StaffCustomerPath.For(Debtor.AccountNo, "Account")">
+                    <FluentIcon Value="@(new Icons.Regular.Size24.People())" Color="Color.Accent" />
+                    <span><strong>Contacts</strong><span class="text-muted">@ContactsText</span></span>
+                </a>
+            </nav>
 
-                <h3 class="section-title">See what they see</h3>
-                <div class="form-actions" style="margin-top:0">
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="@(() => ViewAs("/"))">View as customer</FluentButton>
-                </div>
-
-                <h3 class="section-title">Create</h3>
-                <div class="form-actions" style="margin-top:0">
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateSalesOrder">New sales order</FluentButton>
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
-                </div>
+            <div class="customer-create">
+                <span class="text-muted">Create for this customer</span>
+                <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateSalesOrder">New sales order</FluentButton>
+                <FluentButton IconStart="@(new Icons.Regular.Size20.Add())" OnClick="CreateQuote">New quote</FluentButton>
             </div>
         }
-    </div>
+    </section>
 </div>
