@@ -18,6 +18,13 @@ public abstract class CustomerPageBase : ComponentBase
     private int apiRequestInProgressCount;
     protected bool APIRequestInProgress => apiRequestInProgressCount > 0;
     protected string? statusMessage;
+    protected Microsoft.FluentUI.AspNetCore.Components.MessageBarIntent? statusIntent;
+
+    protected void ShowSuccess(string message)
+    {
+        statusMessage = message;
+        statusIntent = Microsoft.FluentUI.AspNetCore.Components.MessageBarIntent.Success;
+    }
 
     protected Debtor? Debtor { get; set; }
     protected bool NeedsCustomer { get; private set; }
@@ -89,11 +96,13 @@ public abstract class CustomerPageBase : ComponentBase
             else
             {
                 statusMessage = webServiceException.ErrorMessage;
+                statusIntent = null;
             }
         }
         else
         {
             statusMessage = ex.Message;
+            statusIntent = null;
         }
     }
 

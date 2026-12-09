@@ -138,6 +138,7 @@ namespace JiwaCustomerPortal.Components.Pages
         {
             ContactNameToCreate = null;
             statusMessage = null;
+            statusIntent = null;
 
             if (contactName != null && Debtor != null)
             {
@@ -155,7 +156,7 @@ namespace JiwaCustomerPortal.Components.Pages
                 await ReloadContacts();
                 if (created != null)
                 {
-                    statusMessage = $"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been created.";
+                    ShowSuccess($"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been created.");
                 }
             }
         }
@@ -164,6 +165,7 @@ namespace JiwaCustomerPortal.Components.Pages
         {
             ContactNameToEdit = null;
             statusMessage = null;
+            statusIntent = null;
 
             if (contactName != null && Debtor != null)
             {
@@ -193,7 +195,7 @@ namespace JiwaCustomerPortal.Components.Pages
                 await ReloadContacts();
                 if (patched != null && statusMessage == null)
                 {
-                    statusMessage = $"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been updated.";
+                    ShowSuccess($"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been updated.");
                 }
             }
         }
@@ -203,6 +205,7 @@ namespace JiwaCustomerPortal.Components.Pages
             DebtorContactName? contactName = ContactNameToDelete;
             ContactNameToDelete = null;
             statusMessage = null;
+            statusIntent = null;
 
             if (!resultOK || contactName == null || Debtor == null)
             {
@@ -220,7 +223,7 @@ namespace JiwaCustomerPortal.Components.Pages
             await ReloadContacts();
             if (!failed)
             {
-                statusMessage = $"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been deleted.";
+                ShowSuccess($"Contact {contactName.DisplayName()}, {contactName.EmailAddress} has been deleted.");
             }
         }
     }
