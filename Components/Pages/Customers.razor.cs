@@ -189,7 +189,7 @@ namespace JiwaCustomerPortal.Components.Pages
                 foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Tags.Tag tag in contactName.TagMemberships)
                 {
                     builder.OpenElement(0, "span");
-                    builder.AddAttribute(1, "class", "badge rounded-pill bg-primary");
+                    builder.AddAttribute(1, "class", "pill pill-brand");
                     builder.AddContent(2, tag.Text);
                     builder.CloseElement();
                 }
@@ -591,9 +591,9 @@ namespace JiwaCustomerPortal.Components.Pages
                         ? LinkCell($"SalesOrder/{item.SourceID.Trim()}?SnapshotNo={GetSnapshotNoFromInvoiceNoDashDocketNumHeaderHistoryNo(item.InvRemitNo)}", item.InvRemitNo)
                         : TextCell(item.InvRemitNo);
                 case "Description":
-                    if (item.Description == "Bank Receipts") return BadgeCell("Payment", "badge rounded-pill bg-success", "text-center");
-                    if (item.Description == "Debtor Adjustments") return BadgeCell("Adjustment", "badge rounded-pill bg-warning", "text-center");
-                    if (item.Description == "Sales Orders") return BadgeCell("Invoice", "badge rounded-pill bg-secondary", "text-center");
+                    if (item.Description == "Bank Receipts") return BadgeCell("Payment", "pill pill-success", "text-center");
+                    if (item.Description == "Debtor Adjustments") return BadgeCell("Adjustment", "pill pill-warning", "text-center");
+                    if (item.Description == "Sales Orders") return BadgeCell("Invoice", "pill", "text-center");
                     return TextCell(item.Description, "text-center");
                 case "DueDate":
                     return item.DebitCredit ? TextCell(item.DueDate.Value.ToString(BrowserService.DateFormat), "text-end") : EmptyCell("text-end");
@@ -625,7 +625,7 @@ namespace JiwaCustomerPortal.Components.Pages
                                 builder.OpenElement(0, "td");
                                 builder.AddAttribute(1, "class", "text-end");
                                 builder.OpenElement(2, "span");
-                                builder.AddAttribute(3, "class", "badge rounded-pill bg-danger");
+                                builder.AddAttribute(3, "class", "pill pill-danger");
                                 builder.AddContent(4, "Overdue");
                                 builder.CloseElement();
                                 builder.OpenElement(5, "br");
@@ -640,7 +640,7 @@ namespace JiwaCustomerPortal.Components.Pages
 
                     if (item.DebitCredit)
                     {
-                        return BadgeCell("Fully Paid", "badge rounded-pill bg-success", "text-end");
+                        return BadgeCell("Fully Paid", "pill pill-success", "text-end");
                     }
 
                     if (item.OutstandingAmount.Value == 0)
@@ -729,12 +729,12 @@ namespace JiwaCustomerPortal.Components.Pages
                     {
                         if (item.FXInvoiceTotalIncTax > item.TotalAllocated && item.DueDate < DateTime.Now)
                         {
-                            return BadgeCell(item.DueDate.Value.ToString(BrowserService.DateFormat), "badge rounded-pill bg-danger", "text-end");
+                            return BadgeCell(item.DueDate.Value.ToString(BrowserService.DateFormat), "pill pill-danger", "text-end");
                         }
 
                         if (item.TotalAllocated >= item.FXInvoiceTotalIncTax)
                         {
-                            return BadgeCell("Fully Paid", "badge rounded-pill bg-success", "text-end");
+                            return BadgeCell("Fully Paid", "pill pill-success", "text-end");
                         }
 
                         return TextCell(item.DueDate.Value.ToString(BrowserService.DateFormat), "text-end");
@@ -772,7 +772,7 @@ namespace JiwaCustomerPortal.Components.Pages
                     (string text, string color) = SalesQuoteBadgeHelper.GetBadge(
                         item.Status == 0,
                         (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory.StatusTypes?)item.OpportunityStatus);
-                    return BadgeCell(text, $"badge rounded-pill {color}", "text-center");
+                    return BadgeCell(text, $"pill {color}", "text-center");
             }
 
             return null;

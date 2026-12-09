@@ -814,12 +814,12 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
     {
         private static readonly IReadOnlyDictionary<string, string> BadgeColors = new Dictionary<string, string>
         {
-            ["Awaiting Approval"] = "bg-warning bg-opacity-75",
-            ["Accepted"] = "bg-success",
-            ["Declined"] = "bg-danger",
-            ["Closed"] = "bg-secondary",
-            ["Accepted & Closed"] = "bg-success",
-            ["Declined & Closed"] = "bg-danger"
+            ["Awaiting Approval"] = "pill-warning",
+            ["Accepted"] = "pill-success",
+            ["Declined"] = "pill-danger",
+            ["Closed"] = "",
+            ["Accepted & Closed"] = "pill-success",
+            ["Declined & Closed"] = "pill-danger"
         };
 
         public static (string Text, string Color) GetBadge(bool isOpen, JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory.StatusTypes? opportunityStatus)

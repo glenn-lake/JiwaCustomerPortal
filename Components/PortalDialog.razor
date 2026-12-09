@@ -1,0 +1,39 @@
+@* Modal dialog in the Fluent style. Render it conditionally (@if (show) { <PortalDialog ...> }) from an interactive page.
+   ChildContent is the body; Footer holds the action buttons. *@
+<div class="portal-dialog-backdrop" @onclick="BackdropClicked">
+    <div class="portal-dialog @SizeClass" role="dialog" aria-modal="true" aria-labelledby="@titleId" @onclick:stopPropagation="true">
+        <header class="portal-dialog-header">
+            <h2 id="@titleId">@Title</h2>
+            @if (OnDismiss.HasDelegate)
+            {
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.Dismiss())" Title="Close" OnClick="() => OnDismiss.InvokeAsync()" />
+            }
+        </header>
+        <div class="portal-dialog-body">
+            @ChildContent
+        </div>
+        @if (Footer != null)
+        {
+            <footer class="portal-dialog-footer">@Footer</footer>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly string titleId = "dlg-" + Guid.NewGuid().ToString("N")[..8];
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    // Called by the close button (and a backdrop click when DismissOnBackdrop is set).
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public bool DismissOnBackdrop { get; set; }
+
+    // Small (420px), Medium (560px, default), Large (800px) or ExtraLarge (1100px).
+    [Parameter] public string Size { get; set; } = "Medium";
+
+    private string SizeClass => "portal-dialog-" + Size.ToLowerInvariant();
+
+    private Task BackdropClicked() => DismissOnBackdrop && OnDismiss.HasDelegate ? OnDismiss.InvokeAsync() : Task.CompletedTask;
+}

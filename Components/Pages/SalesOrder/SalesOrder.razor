@@ -44,15 +44,15 @@
         <div class="col-1">
             @if (salesOrder.Status == JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrder.SalesOrderStatuses.e_SalesOrderProcessed)
             {
-                <div class="badge rounded-pill bg-warning">Processed</div>
+                <div class="pill pill-warning">Processed</div>
             }
             else if (salesOrder.Status == JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders.SalesOrder.SalesOrderStatuses.e_SalesOrderClosed)
             {
-                <div class="badge rounded-pill bg-danger">Closed</div>                
+                <div class="pill pill-danger">Closed</div>                
             }
             else
             {
-                <div class="badge rounded-pill bg-success">Entered</div>
+                <div class="pill pill-success">Entered</div>
                 
             }
         </div>

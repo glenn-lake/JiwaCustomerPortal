@@ -243,7 +243,7 @@ namespace JiwaCustomerPortal.Components.Pages
                 foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Tags.Tag tag in contactName.TagMemberships)
                 {
                     builder.OpenElement(0, "span");
-                    builder.AddAttribute(1, "class", "badge rounded-pill bg-primary");
+                    builder.AddAttribute(1, "class", "pill pill-brand");
                     builder.AddContent(2, tag.Text);
                     builder.CloseElement();
                 }                    
@@ -512,15 +512,15 @@ namespace JiwaCustomerPortal.Components.Pages
                 case "Description":
                     if (item.Description == "Bank Receipts")
                     {
-                        markup = "<td class='text-center'><span class='badge rounded-pill bg-success'>Payment</span></td>";
+                        markup = "<td class='text-center'><span class='pill pill-success'>Payment</span></td>";
                     }
                     else if (item.Description == "Debtor Adjustments")
                     {
-                        markup = "<td class='text-center'><span class='badge rounded-pill bg-warning'>Adjustment</span></td>";
+                        markup = "<td class='text-center'><span class='pill pill-warning'>Adjustment</span></td>";
                     }
                     else if (item.Description == "Sales Orders")
                     {
-                        markup = "<td class='text-center'><span class='badge rounded-pill bg-secondary'>Invoice</span></td>";
+                        markup = "<td class='text-center'><span class='pill'>Invoice</span></td>";
                     }
                     else
                     {
@@ -591,7 +591,7 @@ namespace JiwaCustomerPortal.Components.Pages
                     {
                         if (item.DueDate < DateTime.Now)
                         {
-                            markup = $"<td class='text-end'><span class='badge rounded-pill bg-danger'>Overdue</span><br />{Config.FormattedCurrency(item.OutstandingAmount.Value, item.CurrencyID)}</td>";
+                            markup = $"<td class='text-end'><span class='pill pill-danger'>Overdue</span><br />{Config.FormattedCurrency(item.OutstandingAmount.Value, item.CurrencyID)}</td>";
                         }
                         else
                         {
@@ -602,7 +602,7 @@ namespace JiwaCustomerPortal.Components.Pages
                     {
                         if (item.DebitCredit)
                         {
-                            markup = "<td class='text-end'><div class='badge rounded-pill bg-success'>Fully Paid</div></td>";
+                            markup = "<td class='text-end'><div class='pill pill-success'>Fully Paid</div></td>";
                         }
                         else
                         {
@@ -678,13 +678,13 @@ namespace JiwaCustomerPortal.Components.Pages
                     {
                         if (item.FXInvoiceTotalIncTax > item.TotalAllocated && item.DueDate < DateTime.Now)
                         {
-                            markup = $"<td class='text-end'><span class='badge rounded-pill bg-danger'>{item.DueDate.Value.ToString(BrowserService.DateFormat)}</span></td>";
+                            markup = $"<td class='text-end'><span class='pill pill-danger'>{item.DueDate.Value.ToString(BrowserService.DateFormat)}</span></td>";
                         }
                         else
                         {
                             if (item.TotalAllocated >= item.FXInvoiceTotalIncTax)
                             {
-                                markup = "<td class='text-end'><div class='badge rounded-pill bg-success'>Fully Paid</div></td>";
+                                markup = "<td class='text-end'><div class='pill pill-success'>Fully Paid</div></td>";
                             }
                             else
                             {
@@ -737,7 +737,7 @@ namespace JiwaCustomerPortal.Components.Pages
                     (string text, string color) = SalesQuoteBadgeHelper.GetBadge(
                         item.Status == 0,
                         (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory.StatusTypes?)item.OpportunityStatus);
-                    markup = $"<td class='text-center'><span class='badge rounded-pill {color}'>{System.Net.WebUtility.HtmlEncode(text)}</span></td>";
+                    markup = $"<td class='text-center'><span class='pill {color}'>{System.Net.WebUtility.HtmlEncode(text)}</span></td>";
                     break;
             }
 

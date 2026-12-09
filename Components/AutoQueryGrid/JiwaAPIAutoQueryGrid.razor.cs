@@ -577,7 +577,7 @@ namespace JiwaCustomerPortal.Components.AutoQueryGrid
         {
             if (SelectedItem != null && SelectedItem.Equals(item))
             {
-                return "table-success";
+                return "selected clickable";
             }
             else
             {
