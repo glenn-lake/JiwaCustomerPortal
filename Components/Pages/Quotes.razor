@@ -42,7 +42,7 @@ else if (Debtor != null)
             ["FXInvoiceTotalIncTax"] = "Quote Total",
             ["CurrencyShortName"] = "Currency"
         })
-        HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
+        HiddenColumns=@(new List<string>() { "InvoiceID", "InvoiceHistoryID", "CurrencyID" })
         AutoQuery="@SalesQuotesAutoQuery"
         EmptyText="No quotes yet."
         ExportFileName="quotes"
@@ -65,7 +65,7 @@ else if (Debtor != null)
             OrderByDesc = "InvoiceNoDashHistoryNo",
             FXInvoiceTotalIncTaxNotEqualTo = 0,
             VisibleInCustomerPortal = true,
-            Fields = "InvoiceID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,Status,OpportunityStatus,OrderNo,QOReference,CurrencyShortName,FXInvoiceTotalIncTax,CurrencyID",
+            Fields = "InvoiceID,InvoiceHistoryID,InvoiceNoDashHistoryNo,HistoryNo,InvoiceInitDate,Status,OpportunityStatus,OrderNo,QOReference,CurrencyShortName,FXInvoiceTotalIncTax,CurrencyID",
             Take = 10
         };
 
