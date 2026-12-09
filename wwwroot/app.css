@@ -291,9 +291,7 @@ h1:focus {
     color: var(--colorNeutralForegroundOnBrand, #fff) !important;
 }
 
-.app-header .user-menu-secondary {
-    opacity: .85;
-}
+/* The secondary line was dimmed with opacity: .85, which put white-on-brand below 4.5:1 for its small text, so it stays at full strength. */
 
 .app-header .user-menu > summary:hover,
 .app-header .user-menu[open] > summary {
@@ -302,6 +300,19 @@ h1:focus {
 
 .app-header .user-menu > summary:focus-visible {
     outline-color: var(--colorNeutralForegroundOnBrand, #fff);
+}
+
+/* Header links sit on the brand colour, where the usual dark focus ring is hard to see */
+.app-header .app-brand:focus-visible {
+    outline: 2px solid var(--colorNeutralForegroundOnBrand, #fff);
+    outline-offset: 2px;
+    border-radius: var(--borderRadiusMedium);
+}
+
+/* Links in page content */
+.app-content a:focus-visible {
+    outline: 2px solid var(--colorStrokeFocus2);
+    outline-offset: 2px;
 }
 
 .app-header fluent-button {

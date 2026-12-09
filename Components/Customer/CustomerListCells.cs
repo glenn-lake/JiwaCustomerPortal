@@ -54,7 +54,7 @@ public static class CustomerListCells
                 break;
 
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20' alt=''> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
 
             case "DebitAmountIncTax":
@@ -212,7 +212,7 @@ public static class CustomerListCells
                 }
                 break;
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20' alt=''> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
         }
 
@@ -225,7 +225,7 @@ public static class CustomerListCells
         switch (Column.Id)
         {
             case "Status":
-                markup = $"<td class='text-center'>{System.Net.WebUtility.HtmlEncode(Column.Caption)}</td>";
+                markup = $"<th class='text-center' scope='col'>{System.Net.WebUtility.HtmlEncode(Column.Caption)}</th>";
                 break;
         }
 
@@ -244,7 +244,7 @@ public static class CustomerListCells
                 markup = $"<td class='text-end'>{Config.FormattedCurrency(item.FXInvoiceTotalIncTax, item.CurrencyID)}</td>";
                 break;
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20' alt=''> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
             case "Status":
 

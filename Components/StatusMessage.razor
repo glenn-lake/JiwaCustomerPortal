@@ -1,16 +1,37 @@
-@* Shows a message from the page. Most messages are problems, so the default is an error; pass Intent for anything else. *@
+@* Shows a message from the page. Most messages are problems, so the default is an error; pass Intent for anything else
+   (Success, Info, Warning).
+   The wrapper is the live region: errors use role="alert" so screen readers announce them straight away, everything
+   else uses role="status". The message bar's own built-in status role is turned off so it isn't announced twice. *@
 @if (!string.IsNullOrEmpty(Message))
 {
-    <FluentMessageBar Class="status-message" Intent="@(Intent ?? (Message.StartsWith("Error") || !IsSuccess(Message) ? MessageBarIntent.Error : MessageBarIntent.Success))" Layout="MessageBarLayout.MultiLine">
-        <span style="white-space: pre-line">@Message</span>
-    </FluentMessageBar>
+    <div class="status-message-region" role="@(EffectiveIntent == MessageBarIntent.Error ? "alert" : "status")">
+        <FluentMessageBar Class="status-message" Intent="@EffectiveIntent" Layout="MessageBarLayout.MultiLine" role="none">
+            <span style="white-space: pre-line">@Message</span>
+        </FluentMessageBar>
+    </div>
 }
 
 @code {
+    // Shown instead of raw exception text for unexpected (non-API) errors; log the exception itself.
+    public const string GenericError = "Something went wrong. Please try again.";
+
+    // The text to show for an exception. The Jiwa API's messages are written for users, so they are shown as they are;
+    // anything else is logged and replaced with GenericError rather than showing raw exception text.
+    public static string TextFor(Exception ex, ILogger logger)
+    {
+        if (ex is ServiceStack.WebServiceException webServiceException)
+        {
+            return string.IsNullOrWhiteSpace(webServiceException.ErrorMessage) ? webServiceException.Message : webServiceException.ErrorMessage;
+        }
+
+        logger.LogError(ex, "Unexpected error");
+        return GenericError;
+    }
+
     [Parameter] public string? Message { get; set; }
 
+    // Null means Error.
     [Parameter] public MessageBarIntent? Intent { get; set; }
 
-    private static bool IsSuccess(string message) =>
-        message.Contains("success", StringComparison.OrdinalIgnoreCase) || message.Contains("saved", StringComparison.OrdinalIgnoreCase) || message.StartsWith("Sent", StringComparison.OrdinalIgnoreCase);
+    private MessageBarIntent EffectiveIntent => Intent ?? MessageBarIntent.Error;
 }

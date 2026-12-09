@@ -1,6 +1,7 @@
 ﻿@attribute [type: RenderModeInteractiveServer]
 
 @using ServiceStack;
+@inject ILogger<JiwaInventoryAutoQueryModalSelectionDialog> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
@@ -8,7 +9,7 @@
 
 @* The dialog stays rendered while closed (just hidden) so the product grid keeps its page, search and selection between openings. *@
 <div id="inventorySelectionDialog" style="display:@(isOpen ? "contents" : "none")">
-    <PortalDialog Title="@Title" OnDismiss="Close" Size="Large">
+    <PortalDialog Title="@Title" OnDismiss="Close" Size="Large" Visible="@isOpen">
         <ChildContent>
             @if (InventoryItemsListGrid != null && InventoryItemsListGrid.APIRequestInProgress)
             {
@@ -92,7 +93,7 @@
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -191,7 +192,7 @@
         }
         else
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
     }
 

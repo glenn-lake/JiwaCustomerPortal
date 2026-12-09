@@ -54,6 +54,7 @@ else
                                           IconOnly="true"
                                           IconStart="@(eligibleEvent.isExpanded ? new Icons.Regular.Size20.ChevronDown() : new Icons.Regular.Size20.ChevronRight())"
                                           Title="@(eligibleEvent.isExpanded ? "Hide sessions" : "Show sessions")"
+                                          aria-label="@($"{(eligibleEvent.isExpanded ? "Hide" : "Show")} sessions for {eligibleEvent.Title}")"
                                           aria-expanded="@(eligibleEvent.isExpanded ? "true" : "false")"
                                           OnClick="(() => ToggleViewSessions(eligibleEvent))" />
                         </td>

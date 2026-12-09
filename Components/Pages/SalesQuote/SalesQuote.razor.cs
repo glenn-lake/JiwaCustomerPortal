@@ -12,6 +12,8 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
 {
     public partial class SalesQuote : ICustomFieldPageHost
     {
+        [Inject] private ILogger<SalesQuote> Logger { get; set; } = default!;
+
         [Parameter]
         public string QuoteId { get; set; }
 
@@ -119,7 +121,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
                 }
                 catch (Exception ex)
                 {
-                    statusMessage = ex.Message;
+                    statusMessage = StatusMessage.TextFor(ex, Logger);
                     return;
                 }
             }
@@ -490,7 +492,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             else
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
         }
 
@@ -768,7 +770,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -799,7 +801,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {

@@ -34,7 +34,7 @@
 {
     <div class="grid-toolbar">
         <FluentTextInput Class="grid-search" Value="@SearchText" ValueChanged="@((string? value) => OnSearchTextChanged(value))"
-                         Immediate="true" ImmediateDelay="300" Placeholder="@SearchPlaceholder" aria-label="@SearchPlaceholder" Width="100%">
+                         Immediate="true" ImmediateDelay="300" Placeholder="@SearchPlaceholder" AriaLabel="@SearchPlaceholder" Width="100%">
             <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
         </FluentTextInput>
     </div>
@@ -119,7 +119,7 @@
             {
                 @foreach (Model item in Response.Results)
                 {
-                    <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)">
+                    <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)" tabindex="@(RowsSelectable ? "0" : null)" @onkeydown="e => OnRowKeyDown(e, item)">
                         @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
                         {
                             @DataCellRenderFragment(item, column.Id)
@@ -139,13 +139,13 @@
 {
     int pageCount = PageCount();
     <nav class="pager" aria-label="Pages">
-        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowPrevious())" Title="First page" Disabled="@TakePreviousDisbled()" OnClick="@(() => OnPageBlockClick(0))" />
-        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronLeft())" Title="Previous page" Disabled="@TakePreviousDisbled()" OnClick="OnTakePreviousClick" />
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowPrevious())" Title="First page" aria-label="First page" Disabled="@TakePreviousDisbled()" OnClick="@(() => OnPageBlockClick(0))" />
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronLeft())" Title="Previous page" aria-label="Previous page" Disabled="@TakePreviousDisbled()" OnClick="OnTakePreviousClick" />
         <span class="pager-status">Page @CurrentPageDisplayNumber() of @(pageCount + 1)</span>
-        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronRight())" Title="Next page" Disabled="@TakeNextDisbled()" OnClick="OnTakeNextClick" />
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronRight())" Title="Next page" aria-label="Next page" Disabled="@TakeNextDisbled()" OnClick="OnTakeNextClick" />
         @if (!CompactNavigationButtons)
         {
-            <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowNext())" Title="Last page" Disabled="@TakeNextDisbled()" OnClick="@(() => OnPageBlockClick(pageCount))" />
+            <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowNext())" Title="Last page" aria-label="Last page" Disabled="@TakeNextDisbled()" OnClick="@(() => OnPageBlockClick(pageCount))" />
         }
     </nav>
 }
@@ -189,34 +189,17 @@
 
             if (headerCellRenderFragment == null)
             {
-                Type dataType = column.ColumnDataType;
-                if (dataType.IsGenericType && dataType.GetGenericTypeDefinition() == typeof(Nullable<>))
-                {
-                    dataType = Nullable.GetUnderlyingType(dataType);
-                }
+                Type dataType = Nullable.GetUnderlyingType(column.ColumnDataType) ?? column.ColumnDataType;
+                string alignment = dataType == typeof(decimal) || dataType == typeof(int) || dataType == typeof(DateTime) ? "text-end"
+                                 : dataType == typeof(string) ? "text-start"
+                                 : dataType == typeof(bool) ? "text-center"
+                                 : "";
 
-                switch (dataType)
-                {
-                    case Type _ when dataType == typeof(Decimal):
-                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(int):
-                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(DateTime):
-                        headerCellRenderFragment = @<th class="text-end sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(string):
-                        headerCellRenderFragment = @<th class="text-start sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(bool):
-                        headerCellRenderFragment = @<th class="text-center sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-
-                    default:
-                        headerCellRenderFragment = @<th class="sortable" data-caption="@column.Caption" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                }
+                // The header opens the sort and filter dialog, so it holds a real button for keyboard and screen reader users;
+                // aria-sort on the th announces the current sort.
+                headerCellRenderFragment = @<th class="@alignment sortable" data-caption="@column.Caption" aria-sort="@AriaSort(column)" scope="col">
+                    <button type="button" class="th-button" @onclick="(() => OnColumnHeaderClick(column))" aria-haspopup="dialog" title="Sort or filter by @column.Caption">@column.Caption @HeaderCellIconsRenderFragment(column)</button>
+                </th>;
             }
         }
 

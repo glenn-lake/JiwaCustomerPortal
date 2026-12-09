@@ -13,12 +13,28 @@ public abstract class CustomerPageBase : ComponentBase
     [Inject] protected NavigationManager NavigationManager { get; set; } = default!;
     [Inject] protected WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer { get; set; } = default!;
     [Inject] protected BrowserService BrowserService { get; set; } = default!;
+    [Inject] protected ILogger<CustomerPageBase> Logger { get; set; } = default!;
 
     // A counter rather than a flag, because requests overlap.
     private int apiRequestInProgressCount;
     protected bool APIRequestInProgress => apiRequestInProgressCount > 0;
     protected string? statusMessage;
     protected Microsoft.FluentUI.AspNetCore.Components.MessageBarIntent? statusIntent;
+
+    // Shows an exception: the Jiwa API's own message for API errors, otherwise a generic sentence (the exception is logged).
+    protected void ShowError(Exception ex)
+    {
+        if (ex is WebServiceException webServiceException)
+        {
+            statusMessage = webServiceException.ErrorMessage;
+        }
+        else
+        {
+            Logger.LogError(ex, "Unexpected error on {Page}", GetType().Name);
+            statusMessage = StatusMessage.GenericError;
+        }
+        statusIntent = null;
+    }
 
     protected void ShowSuccess(string message)
     {
@@ -44,7 +60,7 @@ public abstract class CustomerPageBase : ComponentBase
         }
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            ShowError(ex);
             return;
         }
 
@@ -86,23 +102,14 @@ public abstract class CustomerPageBase : ComponentBase
 
     public void APIException(Exception ex)
     {
-        if (ex is WebServiceException webServiceException)
+        if (ex is WebServiceException { StatusCode: 401 })
         {
-            if (webServiceException.StatusCode == 401)
-            {
-                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
-                NavigateToSignIn();
-            }
-            else
-            {
-                statusMessage = webServiceException.ErrorMessage;
-                statusIntent = null;
-            }
+            WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
+            NavigateToSignIn();
         }
         else
         {
-            statusMessage = ex.Message;
-            statusIntent = null;
+            ShowError(ex);
         }
     }
 

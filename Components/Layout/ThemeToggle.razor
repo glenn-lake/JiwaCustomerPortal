@@ -5,6 +5,7 @@
               IconOnly="true"
               IconStart="@(isDark ? new Icons.Regular.Size20.WeatherSunny() : new Icons.Regular.Size20.WeatherMoon())"
               Title="@(isDark ? "Switch to light theme" : "Switch to dark theme")"
+              aria-label="@(isDark ? "Switch to light theme" : "Switch to dark theme")"
               OnClick="ToggleAsync" />
 
 @code {
