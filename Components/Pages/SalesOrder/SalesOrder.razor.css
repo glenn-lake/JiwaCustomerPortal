@@ -1,0 +1,22 @@
+/* Sales order page layout */
+.header-card {
+    margin-bottom: 16px;
+}
+
+.header-pill {
+    align-self: center;
+}
+
+/* Freight on the left, totals aligned right */
+.totals-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 24px;
+}
+
+.totals-block {
+    flex: 0 1 460px;
+    min-width: 0;
+}
