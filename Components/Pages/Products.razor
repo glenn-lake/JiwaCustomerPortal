@@ -5,12 +5,9 @@
 @using System.Text
 @using System.Text.Json
 @using JiwaCustomerPortal.Components.AutoQueryGrid
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
 @using ServiceStack
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
-@inject IColourModeServices colourService
 
 <PageTitle>Products</PageTitle>
 
@@ -63,13 +60,13 @@
                 {
                     @if (SelectedProduct.GalleryImages == null)
                     {
-                        <div class="mb-3 d-flex align-items-center justify-content-center border rounded @((colourService.ColourMode == "dark") ? "bg-dark" : "bg-light")" style="height: 320px;">Loading image(s)...</div>
+                        <div class="mb-3 d-flex align-items-center justify-content-center border rounded bg-body-tertiary" style="height: 320px;">Loading image(s)...</div>
                     }
                     else
                     {
                         @if (SelectedProduct.GalleryImages.Count > 0)
                         {
-                            <div class="mb-2 d-flex align-items-center justify-content-center border rounded @((colourService.ColourMode == "dark") ? "bg-dark" : "bg-light")" style="height: 320px;">
+                            <div class="mb-2 d-flex align-items-center justify-content-center border rounded bg-body-tertiary" style="height: 320px;">
                                 @{
                                     ProductGalleryImage? productImage = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex);
                                 }
@@ -179,11 +176,11 @@
     {
         await base.OnInitializedAsync();
 
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+        if (!WebPortalUserSessionStateContainer.IsLoaded)
         {
             try
             {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                await WebPortalUserSessionStateContainer.LoadAsync();
             }
             catch (Exception ex)
             {

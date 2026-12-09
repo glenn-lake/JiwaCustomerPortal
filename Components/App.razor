@@ -1,27 +1,37 @@
-﻿@using JiwaCustomerPortal 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
-@inject IColourModeServices colourService
-
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="@colourService.ColourMode">
-<!-- <html lang="en" data-bs-theme="dark">-->
-<!-- <html lang="en" data-bs-theme="light">-->
+﻿<!DOCTYPE html>
+<html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.css" />
-    <link rel="stylesheet" href="app.css" />
-    <link rel="stylesheet" href="JiwaCustomerPortal.styles.css" />
+    <ResourcePreloader />
+    @* Bootstrap stays only for page content not yet converted to Fluent components; the shell itself uses Fluent. *@
+    <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <script>
+        // Apply the saved light/dark choice before the page paints, so there is no flash of the wrong theme.
+        (function () {
+            var mode = null;
+            try { mode = (JSON.parse(localStorage.getItem("fluentui-blazor:theme-settings")) || {}).mode; } catch (e) { }
+            var dark = mode === "dark" || (mode !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        })();
+    </script>
+    <link rel="stylesheet" href="@Assets["JiwaCustomerPortal.styles.css"]" />
+    <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <HeadOutlet />
 </head>
 
 <body>
-    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
-    <script src="_framework/blazor.web.js"></script>
+    @*
+        Pages render on the server as ordinary HTML by default (static server rendering), so the layout, menu and
+        signed-in user appear immediately. Pages that need interactivity (data grids, editing, dialogs) opt in with
+        [RenderModeInteractiveServer], and only those parts open a live connection.
+    *@
+    <Routes />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>

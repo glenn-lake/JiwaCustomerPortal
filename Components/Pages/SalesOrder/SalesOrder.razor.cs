@@ -98,11 +98,11 @@ namespace JiwaCustomerPortal.Components.Pages.SalesOrder
         {
             await base.OnInitializedAsync();
 
-            if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+            if (!WebPortalUserSessionStateContainer.IsLoaded)
             {
                 try
                 {
-                    await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                    await WebPortalUserSessionStateContainer.LoadAsync();
                 }
                 catch (Exception ex)
                 {

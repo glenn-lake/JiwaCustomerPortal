@@ -73,11 +73,11 @@ namespace JiwaCustomerPortal.Components.Pages
             {
                 await base.OnInitializedAsync();
         
-                if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+                if (!WebPortalUserSessionStateContainer.IsLoaded)
                 {
                     try
                     {
-                        await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                        await WebPortalUserSessionStateContainer.LoadAsync();
                     }
                     catch (Exception ex)
                     {

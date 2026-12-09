@@ -7,10 +7,10 @@
 @inject ILogger<SignIn> Logger
 @inject NavigationManager NavigationManager
 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject JiwaCustomerPortal.Services.StaffLoginAccess StaffLoginAccess
+@inject JiwaCustomerPortal.Services.PortalSignInTicketProtector SignInTicketProtector
+@inject IJSRuntime JS
 
 <PageTitle>Sign in</PageTitle>
 
@@ -125,7 +125,7 @@
                         </div>
                         <div class="checkbox mb-3">
                             <label class="form-label">
-                                <InputCheckbox @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input" />
+                                <InputCheckbox @bind-Value="StaffInput.RememberMe" class="darker-border-checkbox form-check-input" />
                                 Remember me
                             </label>
                         </div>
@@ -234,7 +234,7 @@
         }
         else
         {
-            authRequest = new ServiceStack.Authenticate() { UserName = StaffInput.Username, Password = StaffInput.Password, provider = "credentials", RememberMe = Input.RememberMe };
+            authRequest = new ServiceStack.Authenticate() { UserName = StaffInput.Username, Password = StaffInput.Password, provider = "credentials", RememberMe = StaffInput.RememberMe };
         }
 
         ServiceStack.AuthenticateResponse? authResponse = null;
@@ -330,10 +330,15 @@
 
             }            
 
-            await ProtectedLocalStore.SetAsync("JiwaCustomerWebPortalAuthUserSession", webPortalUserSession);                   
-            WebPortalUserSessionStateContainer.SetWebPortalUserSession(webPortalUserSession);
+            // Hand the verified session to the server in a single-use ticket; /account/signin-complete writes the
+            // authentication cookie and redirects back to ReturnUrl.
+            bool rememberMe = SignInAsStaffMember ? StaffInput.RememberMe : Input.RememberMe;
+            string ticket = SignInTicketProtector.Protect(JiwaCustomerPortal.Services.PortalAuthentication.Normalise(webPortalUserSession), rememberMe, ReturnUrl);
             selectedContact = null;
             hasMultipleUserIdentitiesWithEmailAddress = false;
+
+            IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/portalAuthentication.js");
+            await module.InvokeVoidAsync("completeSignIn", ticket);
         }
         catch (Exception ex)
         {
@@ -344,16 +349,6 @@
         {
             APIRequestInProgressCount--;
         }
-
-        // We want to redirect to where this came from, if we were redirected to here from somewhere else
-        if (ReturnUrl != null)
-        {
-            NavigationManager.NavigateTo(ReturnUrl);
-        }
-        else
-        {
-            NavigationManager.NavigateTo("/");
-        }        
     }
 
     public void ItemSelected(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultiple item)

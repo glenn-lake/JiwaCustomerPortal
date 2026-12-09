@@ -1,8 +1,6 @@
 ﻿@attribute [type: RenderModeInteractiveServer]
 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
 @using ServiceStack;
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
@@ -109,11 +107,11 @@
     {
         await base.OnInitializedAsync();
 
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+        if (!WebPortalUserSessionStateContainer.IsLoaded)
         {
             try
             {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                await WebPortalUserSessionStateContainer.LoadAsync();
             }
             catch (Exception ex)
             {

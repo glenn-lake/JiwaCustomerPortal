@@ -1,0 +1,12 @@
+<a class="dashboard-tile" href="@Href">
+    <span class="dashboard-tile-icon"><FluentIcon Value="@Icon" Color="Color.Primary" /></span>
+    <span class="dashboard-tile-title">@Title</span>
+    <span class="dashboard-tile-description">@Description</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "/";
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Description { get; set; }
+    [Parameter, EditorRequired] public Icon Icon { get; set; } = default!;
+}

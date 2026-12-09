@@ -111,11 +111,11 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
         {
             await base.OnInitializedAsync();
 
-            if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+            if (!WebPortalUserSessionStateContainer.IsLoaded)
             {
                 try
                 {
-                    await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                    await WebPortalUserSessionStateContainer.LoadAsync();
                 }
                 catch (Exception ex)
                 {

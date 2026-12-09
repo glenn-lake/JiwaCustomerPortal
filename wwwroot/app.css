@@ -1,27 +1,223 @@
+/* ---------- Base: Fluent design tokens drive colour and type everywhere ---------- */
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-family: var(--fontFamilyBase, 'Segoe UI', system-ui, -apple-system, sans-serif);
+    color: var(--colorNeutralForeground1);
+    background-color: var(--colorNeutralBackground2);
+}
+
+/* Bootstrap content (pages not yet converted) picks up the Fluent palette */
+:root {
+    --bs-body-font-family: var(--fontFamilyBase, 'Segoe UI', system-ui, sans-serif);
+    --bs-body-bg: var(--colorNeutralBackground1);
+    --bs-body-color: var(--colorNeutralForeground1);
+    --bs-primary: var(--colorBrandBackground);
+    --bs-link-color: var(--colorBrandForeground1);
+    --bs-link-hover-color: var(--colorBrandForeground2);
+    --bs-border-color: var(--colorNeutralStroke2);
+    --bs-border-radius: var(--borderRadiusMedium, 4px);
 }
 
 a, .btn-link {
-    color: #006bb7;
+    color: var(--colorBrandForeground1);
 }
 
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-.content {
-    padding-top: 1.1rem;
+    --bs-btn-bg: var(--colorBrandBackground);
+    --bs-btn-border-color: var(--colorBrandBackground);
+    --bs-btn-hover-bg: var(--colorBrandBackgroundHover);
+    --bs-btn-hover-border-color: var(--colorBrandBackgroundHover);
+    --bs-btn-active-bg: var(--colorBrandBackgroundPressed);
+    --bs-btn-active-border-color: var(--colorBrandBackgroundPressed);
 }
 
 h1:focus {
     outline: none;
+}
+
+/* ---------- App shell ---------- */
+.app-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+}
+
+.app-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fontSizeBase400);
+    font-weight: var(--fontWeightSemibold);
+    color: var(--colorNeutralForeground1);
+    text-decoration: none;
+}
+
+    .app-brand:hover {
+        color: var(--colorNeutralForeground1);
+    }
+
+.app-header-context {
+    color: var(--colorNeutralForeground3);
+}
+
+#main-menu {
+    padding-top: 12px;
+    height: 100%;
+}
+
+.app-content {
+    padding: 24px 32px 48px;
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--colorNeutralBackground2);
+}
+
+@media (max-width: 768px) {
+    .app-content {
+        padding: 16px;
+    }
+
+    .app-header-context, .user-menu-name {
+        display: none !important;
+    }
+}
+
+/* Page header: title, subtitle and actions */
+.page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+    .page-header h1 {
+        font-size: var(--fontSizeHero700);
+        line-height: var(--lineHeightHero700);
+        font-weight: var(--fontWeightSemibold);
+        margin: 0;
+    }
+
+    .page-header p {
+        margin: 4px 0 0;
+        color: var(--colorNeutralForeground3);
+    }
+
+.page-header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Surface for page content */
+.surface {
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusLarge, 8px);
+    padding: 20px 24px;
+    box-shadow: var(--shadow2);
+}
+
+/* Signed-in user menu (plain HTML <details>, so it works on statically rendered pages) */
+.user-menu {
+    position: relative;
+}
+
+    .user-menu > summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: var(--borderRadiusMedium);
+    }
+
+        .user-menu > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .user-menu > summary:hover {
+            background: var(--colorSubtleBackgroundHover);
+        }
+
+        .user-menu > summary:focus-visible {
+            outline: 2px solid var(--colorStrokeFocus2);
+        }
+
+.user-menu-name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.user-menu-primary {
+    font-weight: var(--fontWeightSemibold);
+}
+
+.user-menu-secondary {
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+.user-menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 200px;
+    padding: 4px;
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusMedium);
+    box-shadow: var(--shadow16);
+    z-index: 1000;
+}
+
+    .user-menu-panel a, .user-menu-panel button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 12px;
+        border: 0;
+        background: none;
+        color: var(--colorNeutralForeground1);
+        font: inherit;
+        text-decoration: none;
+        border-radius: var(--borderRadiusMedium);
+        cursor: pointer;
+    }
+
+        .user-menu-panel a:hover, .user-menu-panel button:hover {
+            background: var(--colorSubtleBackgroundHover);
+        }
+
+    .user-menu-panel form {
+        margin: 0;
+        border-top: 1px solid var(--colorNeutralStroke2);
+        padding-top: 4px;
+        margin-top: 4px;
+    }
+
+/* Sign-in page */
+.auth-page {
+    max-width: 440px;
+    margin: 24px auto;
+}
+
+/* Busy overlay while a page talks to the Jiwa API */
+.busy-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--colorNeutralBackground1) 55%, transparent);
+    z-index: 2000;
+}
+
+.status-message {
+    margin-bottom: 16px;
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -52,4 +248,93 @@ h1:focus {
 
 .JiwaAPIAutoQueryGridNavButton {
     width: 70px !important;
+}
+/* Dashboard */
+.dashboard-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+}
+
+.dashboard-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px;
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusLarge, 8px);
+    box-shadow: var(--shadow2);
+    color: var(--colorNeutralForeground1);
+    text-decoration: none;
+    transition: box-shadow .15s ease, border-color .15s ease;
+}
+
+    .dashboard-tile:hover {
+        color: var(--colorNeutralForeground1);
+        border-color: var(--colorBrandStroke1, var(--colorNeutralStroke1));
+        box-shadow: var(--shadow8);
+    }
+
+    .dashboard-tile:focus-visible {
+        outline: 2px solid var(--colorStrokeFocus2);
+    }
+
+.dashboard-tile-title {
+    font-size: var(--fontSizeBase400);
+    font-weight: var(--fontWeightSemibold);
+}
+
+.dashboard-tile-description {
+    color: var(--colorNeutralForeground3);
+}
+
+/* Label / value pairs */
+.detail-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 12px 24px;
+    margin: 0;
+}
+
+    .detail-list dt {
+        font-weight: var(--fontWeightRegular);
+        color: var(--colorNeutralForeground3);
+    }
+
+    .detail-list dd {
+        margin: 0;
+        font-weight: var(--fontWeightSemibold);
+    }
+
+/* The Fluent layout header uses the brand colour, so header content uses the on-brand foreground */
+.app-header,
+.app-header .app-brand,
+.app-header .app-brand:hover,
+.app-header .app-header-context,
+.app-header .user-menu-primary,
+.app-header .user-menu-secondary {
+    color: var(--colorNeutralForegroundOnBrand, #fff) !important;
+}
+
+.app-header .user-menu-secondary {
+    opacity: .85;
+}
+
+.app-header .user-menu > summary:hover,
+.app-header .user-menu[open] > summary {
+    background: rgba(255, 255, 255, .14);
+}
+
+.app-header .user-menu > summary:focus-visible {
+    outline-color: var(--colorNeutralForegroundOnBrand, #fff);
+}
+
+.app-header fluent-button {
+    color: var(--colorNeutralForegroundOnBrand, #fff);
+}
+
+/* Let the user menu drop down below the header (the Fluent layout clips header overflow by default) */
+.fluent-layout .fluent-layout-item.app-header {
+    overflow: visible !important;
 }

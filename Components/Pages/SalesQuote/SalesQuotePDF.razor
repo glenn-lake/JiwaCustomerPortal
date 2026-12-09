@@ -1,7 +1,5 @@
 ﻿@attribute [type: RenderModeInteractiveServer]
 @page "/SalesQuotePDF/{QuoteHistoryId}"
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject NavigationManager NavigationManager
 
@@ -46,11 +44,11 @@ else
     {        
         await base.OnInitializedAsync();
 
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+        if (!WebPortalUserSessionStateContainer.IsLoaded)
         {
             try
             {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                await WebPortalUserSessionStateContainer.LoadAsync();
             }
             catch (Exception ex)
             {
@@ -79,7 +77,7 @@ else
             if (webServiceException.StatusCode == 401)
             {
                 // We are either not authenticated, or our token we have expired, go log on - but first clear any token in browser storage as it's no good no more.
-                await ProtectedLocalStore.DeleteAsync("JiwaCustomerWebPortalAuthUserSession");
+                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
                 NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
                 return;
             }

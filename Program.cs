@@ -1,5 +1,7 @@
 using JiwaCustomerPortal.Components;
 using ServiceStack;
+using Microsoft.FluentUI.AspNetCore.Components;
+using JiwaCustomerPortal.Services;
 using Microsoft.AspNetCore.Components;
 using System.Net;
 
@@ -54,13 +56,14 @@ namespace JiwaCustomerPortal
             // API controllers: integration authentication and integration ticket redemption
             builder.Services.AddControllers();
 
-            // ColourModeServices is used to store the colour mode and it's a singleton so it can be referenced everywhere
-            builder.Services.AddSingleton<IColourModeServices, ColourModeServices>();
-            // BrowserService is what we use to look at what the preferred browser dark mode is - we'll fall back to that
-            // if we didn't find the colourmode in the browser local storage.
-            // We also get from BrowserService the users date format and the Bootstrap version we're using (to display on the diagnostics page)
+            // Fluent UI components (layout, navigation, buttons, data grid, dialogs, theme)
+            builder.Services.AddFluentUIComponents();
+
+            // Date display format for the current user, from their browser language
             builder.Services.AddScoped<BrowserService>();
 
+            // Signed-in users are held in an encrypted authentication cookie (see Services/PortalAuthentication.cs)
+            builder.Services.AddPortalAuthentication();
             builder.Services.AddScoped<WebPortalUserSessionStateContainer>();
             builder.Services.AddSingleton<Services.IntegrationAuthenticationResultProtector>();
             builder.Services.AddSingleton(TimeProvider.System);
@@ -87,7 +90,12 @@ namespace JiwaCustomerPortal
             });
 
             app.UseStaticFiles();
+            app.MapStaticAssets();
+            app.UseAuthentication();
+            app.UseAuthorization();
             app.UseAntiforgery();
+
+            app.MapPortalAuthenticationEndpoints();
 
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();

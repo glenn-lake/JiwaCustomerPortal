@@ -440,7 +440,7 @@ namespace JiwaCustomerPortal
                 .FrameworkName;
         }
 
-        public static string BootStrapVersion { get; set; }
+        public static string BootStrapVersion { get; set; } = "5.3.3";
     }
 
     public class CustomFieldsToDisplay

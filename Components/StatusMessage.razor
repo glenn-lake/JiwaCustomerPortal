@@ -1,17 +1,16 @@
-﻿@if (!string.IsNullOrEmpty(Message))
+@* Shows a message from the page. Most messages are problems, so the default is an error; pass Intent for anything else. *@
+@if (!string.IsNullOrEmpty(Message))
 {
-    var statusMessageClass = Message.StartsWith("Error") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass" role="alert">
-        @Message
-    </div>
+    <FluentMessageBar Class="status-message" Intent="@(Intent ?? (Message.StartsWith("Error") || !IsSuccess(Message) ? MessageBarIntent.Error : MessageBarIntent.Success))" Layout="MessageBarLayout.MultiLine">
+        <span style="white-space: pre-line">@Message</span>
+    </FluentMessageBar>
 }
 
 @code {
+    [Parameter] public string? Message { get; set; }
 
-    [Parameter]
-    public string? Message { get; set; }
+    [Parameter] public MessageBarIntent? Intent { get; set; }
 
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;    
-
+    private static bool IsSuccess(string message) =>
+        message.Contains("success", StringComparison.OrdinalIgnoreCase) || message.Contains("saved", StringComparison.OrdinalIgnoreCase) || message.StartsWith("Sent", StringComparison.OrdinalIgnoreCase);
 }

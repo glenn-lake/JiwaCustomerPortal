@@ -6,7 +6,6 @@ using JiwaCustomerPortal.Components.Pages.SalesQuote;
 using JiwaFinancials.Jiwa.JiwaServiceModel;
 using JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.JSInterop;
 using ServiceStack;
@@ -41,6 +40,30 @@ namespace JiwaCustomerPortal.Components.Pages
         }
         private string SelectedTabId { get; set; } = "Contacts-tab";
 
+        // Opens a tab directly, eg: /Account?tab=orders. The menu links to Orders, Quotes and Billing this way.
+        [SupplyParameterFromQuery(Name = "tab")]
+        public string? Tab { get; set; }
+        private string? appliedTab;
+
+        protected override async Task OnParametersSetAsync()
+        {
+            await base.OnParametersSetAsync();
+            if (Debtor != null && Tab != appliedTab)
+            {
+                appliedTab = Tab;
+                string tabId = Tab?.ToLowerInvariant() switch
+                {
+                    "orders" => "SalesOrders-tab",
+                    "quotes" => "SalesQuotes-tab",
+                    "billing" => "Financials-tab",
+                    "backorders" => "Backorders-tab",
+                    "addresses" => "Address-tab",
+                    _ => "Contacts-tab",
+                };
+                await OnSelectTab(tabId);
+            }
+        }
+
         // For tabs which we lazy load, we keep track of if they've been clicked on with this list. The tab ID is added to the list when they click on it,
         // and we only bother rendering the AutoQuery or calling the API route backing that data when it is clicked the first time.
         private List<String> LazyLoadTabIds = new List<string>();
@@ -72,11 +95,11 @@ namespace JiwaCustomerPortal.Components.Pages
         {
             await base.OnInitializedAsync();
         
-            if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+            if (!WebPortalUserSessionStateContainer.IsLoaded)
             {
                 try
                 {
-                    await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                    await WebPortalUserSessionStateContainer.LoadAsync();
                 }
                 catch (Exception ex)
                 {
