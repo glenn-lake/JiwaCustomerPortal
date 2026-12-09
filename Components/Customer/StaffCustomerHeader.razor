@@ -1,0 +1,71 @@
+@using JiwaFinancials.Jiwa.JiwaServiceModel.Debtors
+@inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject JiwaCustomerPortal.Services.PortalViewAsTicketProtector ViewAsTicketProtector
+@inject IJSRuntime JSRuntime
+
+@* Header of the staff customer pages (/Customers/{AccountNo}/...): a way back to Customers, the customer's name, tabs for
+   their records, and "View as customer" to see the portal as they do. Looking at these pages doesn't change what the rest
+   of the portal shows. *@
+
+<nav class="staff-customer-breadcrumb" aria-label="Breadcrumb">
+    <a href="@StaffCustomerPath.For(Debtor.AccountNo)">
+        <FluentIcon Value="@(new Icons.Regular.Size16.ArrowLeft())" Color="Color.Custom" CustomColor="currentColor" />
+        Customers
+    </a>
+</nav>
+
+<header class="staff-customer-header">
+    <div class="staff-customer-title">
+        <h1>@Debtor.Name</h1>
+        <span class="text-muted">Account @Debtor.AccountNo</span>
+        @if (Debtor.DebtorID == WebPortalUserSessionStateContainer.ViewingDebtorID)
+        {
+            <span class="pill pill-brand">Viewing as now</span>
+        }
+    </div>
+    <div class="staff-customer-actions">
+        @Actions
+        <FluentButton Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="ViewAsAsync">View as customer</FluentButton>
+    </div>
+</header>
+
+<nav class="staff-customer-tabs" aria-label="@($"{Debtor.Name} records")">
+    @foreach ((string page, string label) in Tabs)
+    {
+        bool active = string.Equals(page, Active, StringComparison.OrdinalIgnoreCase);
+        <a href="@StaffCustomerPath.For(Debtor.AccountNo, page)" class="@(active ? "active" : "")" aria-current="@(active ? "page" : null)">@label</a>
+    }
+</nav>
+
+@code {
+    private static readonly (string Page, string Label)[] Tabs =
+    [
+        ("", "Summary"),
+        ("Orders", "Orders"),
+        ("Quotes", "Quotes"),
+        ("Billing", "Billing"),
+        ("Account", "Contacts"),
+    ];
+
+    [Parameter, EditorRequired] public Debtor Debtor { get; set; } = default!;
+
+    // The tab for this page: "" (summary), "Orders", "Quotes", "Billing" or "Account".
+    [Parameter] public string Active { get; set; } = string.Empty;
+
+    // Page actions shown before "View as customer", eg "New quote".
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    // The ticket is bound to this staff member and lasts two minutes; the browser posts it so the server can set the cookie.
+    private async Task ViewAsAsync()
+    {
+        string? staffID = WebPortalUserSessionStateContainer.WebPortalUserSession?.JiwaStaffID;
+        if (string.IsNullOrEmpty(staffID))
+        {
+            return;
+        }
+
+        string ticket = ViewAsTicketProtector.Protect(staffID, Debtor.DebtorID, "/");
+        IJSObjectReference module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/portalAuthentication.js");
+        await module.InvokeVoidAsync("postTicket", "/account/view-as", ticket);
+    }
+}

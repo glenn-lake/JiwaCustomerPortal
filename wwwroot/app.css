@@ -386,3 +386,86 @@ h1:focus {
     gap: 12px;
     margin-bottom: 12px;
 }
+
+/* Staff customer pages (/Customers/{AccountNo}/...): breadcrumb, customer title with actions, and tabs */
+.staff-customer-breadcrumb {
+    margin-bottom: 8px;
+    font-size: var(--fontSizeBase200);
+}
+
+    .staff-customer-breadcrumb a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--colorBrandForegroundLink);
+        text-decoration: none;
+    }
+
+        .staff-customer-breadcrumb a:hover { text-decoration: underline; }
+
+.staff-customer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.staff-customer-title {
+    display: flex;
+    align-items: baseline;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+}
+
+    .staff-customer-title h1 {
+        margin: 0;
+        font-size: var(--fontSizeBase600);
+        line-height: var(--lineHeightBase600);
+        font-weight: var(--fontWeightSemibold);
+    }
+
+.staff-customer-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.staff-customer-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--colorNeutralStroke2);
+}
+
+    .staff-customer-tabs a {
+        position: relative;
+        padding: 8px 12px 10px;
+        color: var(--colorNeutralForeground2);
+        text-decoration: none;
+        white-space: nowrap;
+        border-radius: var(--borderRadiusMedium, 4px) var(--borderRadiusMedium, 4px) 0 0;
+    }
+
+        .staff-customer-tabs a:hover {
+            color: var(--colorNeutralForeground1);
+            background: var(--colorSubtleBackgroundHover);
+        }
+
+        .staff-customer-tabs a.active {
+            color: var(--colorNeutralForeground1);
+            font-weight: var(--fontWeightSemibold);
+        }
+
+            .staff-customer-tabs a.active::after {
+                content: "";
+                position: absolute;
+                left: 12px;
+                right: 12px;
+                bottom: -1px;
+                height: 3px;
+                border-radius: 2px;
+                background: var(--colorCompoundBrandStroke, var(--colorBrandBackground));
+            }

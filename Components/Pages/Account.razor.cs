@@ -20,14 +20,16 @@ namespace JiwaCustomerPortal.Components.Pages
 
         protected override async Task OnInitializedAsync()
         {
-            string? redirect = Tab?.ToLowerInvariant() switch
+            string? page = Tab?.ToLowerInvariant() switch
             {
-                "orders" => "/Orders",
-                "backorders" => "/Orders?tab=backorders",
-                "quotes" => "/Quotes",
-                "billing" => "/Billing",
+                "orders" => "Orders",
+                "backorders" => "Orders?tab=backorders",
+                "quotes" => "Quotes",
+                "billing" => "Billing",
                 _ => null,
             };
+            string? redirect = page == null ? null
+                : string.IsNullOrEmpty(AccountNo) ? "/" + page : Customer.StaffCustomerPath.For(AccountNo, page);
 
             if (redirect != null)
             {

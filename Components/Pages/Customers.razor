@@ -1,4 +1,6 @@
 ﻿@page "/Customers"
+@page "/Customers/{AccountNo}"
+@using JiwaCustomerPortal.Components.Customer
 @attribute [type: RenderModeInteractiveServer]
 @using JiwaCustomerPortal.Components.AutoQueryGrid.Debtor
 @inject NavigationManager NavigationManager
@@ -15,7 +17,7 @@
 
 <StatusMessage Message="@statusMessage" />
 
-<PageHeader Title="Customers" Subtitle="Find a customer, then view the portal as they see it: their orders, quotes, billing and contacts." />
+<PageHeader Title="Customers" Subtitle="Find a customer to see their orders, quotes, billing and contacts, or view the portal as they see it." />
 
 <div class="split-layout">
     <div class="surface">
@@ -62,11 +64,15 @@
                 </dl>
 
                 <div class="form-actions">
-                    <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="@(() => ViewAs("/"))">View as customer</FluentButton>
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Receipt())" OnClick="@(() => ViewAs("/Orders"))">Orders</FluentButton>
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.DocumentText())" OnClick="@(() => ViewAs("/Quotes"))">Quotes</FluentButton>
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Money())" OnClick="@(() => ViewAs("/Billing"))">Billing</FluentButton>
-                    <FluentButton IconStart="@(new Icons.Regular.Size20.Building())" OnClick="@(() => ViewAs("/Account"))">Contacts</FluentButton>
+                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Orders")" IconStart="@(new Icons.Regular.Size20.Receipt())">Orders</FluentAnchorButton>
+                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Quotes")" IconStart="@(new Icons.Regular.Size20.DocumentText())">Quotes</FluentAnchorButton>
+                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Billing")" IconStart="@(new Icons.Regular.Size20.Money())">Billing</FluentAnchorButton>
+                    <FluentAnchorButton Href="@StaffCustomerPath.For(Debtor.AccountNo, "Account")" IconStart="@(new Icons.Regular.Size20.Building())">Contacts</FluentAnchorButton>
+                </div>
+
+                <h3 class="section-title">See what they see</h3>
+                <div class="form-actions" style="margin-top:0">
+                    <FluentButton IconStart="@(new Icons.Regular.Size20.Eye())" OnClick="@(() => ViewAs("/"))">View as customer</FluentButton>
                 </div>
 
                 <h3 class="section-title">Create</h3>

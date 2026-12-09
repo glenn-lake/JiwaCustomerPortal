@@ -1,0 +1,11 @@
+@* Shown on a staff customer page (/Customers/{AccountNo}/...) when no customer has that account number. *@
+<div class="surface empty-panel">
+    <FluentIcon Value="@(new Icons.Regular.Size48.People())" Color="Color.Neutral" />
+    <h2 class="section-title">Customer not found</h2>
+    <p class="text-muted">No customer has account number <strong>@AccountNo</strong>.</p>
+    <FluentAnchorButton Href="/Customers" Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.PeopleTeam())">Go to Customers</FluentAnchorButton>
+</div>
+
+@code {
+    [Parameter] public string? AccountNo { get; set; }
+}
