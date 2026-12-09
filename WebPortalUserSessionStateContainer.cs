@@ -53,9 +53,22 @@ namespace JiwaCustomerPortal
             }
         }
 
+        public bool IsStaff => WebPortalUserSession?.AuthProvider == "credentials";
+
+        // For staff viewing the portal as a customer (see /account/view-as): the chosen debtor.
+        public string? ViewingDebtorID => IsStaff ? viewingDebtorID : null;
+        public string? ViewingDebtorName => IsStaff ? viewingDebtorName : null;
+
+        // The debtor whose account, orders, quotes and billing pages show: the customer's own, or the one staff are viewing as.
+        public string? EffectiveDebtorID => IsStaff ? ViewingDebtorID : WebPortalUserSession?.DebtorID;
+
+        private string? viewingDebtorID;
+        private string? viewingDebtorName;
+
         private void Load(AuthenticationState state)
         {
             session = Services.PortalAuthentication.GetSession(state.User);
+            (viewingDebtorID, viewingDebtorName) = Services.PortalAuthentication.GetViewingDebtor(state.User);
             IsLoaded = true;
         }
 

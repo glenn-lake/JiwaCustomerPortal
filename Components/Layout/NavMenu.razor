@@ -8,20 +8,30 @@
         <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Home</FluentNavItem>
         <FluentNavItem Href="/User/SignIn" Active="@IsActive("User/SignIn")" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">Sign in</FluentNavItem>
     }
-    else if (IsStaff)
-    {
-        <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Dashboard</FluentNavItem>
-        <FluentNavItem Href="/Customers" Active="@IsActive("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
-        <FluentNavItem Href="/Products" Active="@IsActive("Products")" IconRest="@(new Icons.Regular.Size20.Box())" IconActive="@(new Icons.Filled.Size20.Box())">Products</FluentNavItem>
-    }
     else
     {
         <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Dashboard</FluentNavItem>
-        <FluentNavItem Href="/Account?tab=orders" Active="@IsActive("Account", "orders")" IconRest="@(new Icons.Regular.Size20.Receipt())" IconActive="@(new Icons.Filled.Size20.Receipt())">Orders</FluentNavItem>
-        <FluentNavItem Href="/Account?tab=quotes" Active="@IsActive("Account", "quotes")" IconRest="@(new Icons.Regular.Size20.DocumentText())" IconActive="@(new Icons.Filled.Size20.DocumentText())">Quotes</FluentNavItem>
-        <FluentNavItem Href="/Account?tab=billing" Active="@IsActive("Account", "billing")" IconRest="@(new Icons.Regular.Size20.Money())" IconActive="@(new Icons.Filled.Size20.Money())">Billing</FluentNavItem>
+
+        @* While viewing as a customer the menu matches what the customer sees; the banner's Change and End lead back to Customers. *@
+        @if (WebPortalUserSessionStateContainer.IsStaff && string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            <FluentNavItem Href="/Customers" Active="@IsActive("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
+        }
+
+        @* Customers always have these; staff have them while viewing as a customer. *@
+        @if (!WebPortalUserSessionStateContainer.IsStaff || !string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            <FluentNavItem Href="/Orders" Active="@IsActive("Orders")" IconRest="@(new Icons.Regular.Size20.Receipt())" IconActive="@(new Icons.Filled.Size20.Receipt())">Orders</FluentNavItem>
+            <FluentNavItem Href="/Quotes" Active="@IsActive("Quotes")" IconRest="@(new Icons.Regular.Size20.DocumentText())" IconActive="@(new Icons.Filled.Size20.DocumentText())">Quotes</FluentNavItem>
+            <FluentNavItem Href="/Billing" Active="@IsActive("Billing")" IconRest="@(new Icons.Regular.Size20.Money())" IconActive="@(new Icons.Filled.Size20.Money())">Billing</FluentNavItem>
+        }
+
         <FluentNavItem Href="/Products" Active="@IsActive("Products")" IconRest="@(new Icons.Regular.Size20.Box())" IconActive="@(new Icons.Filled.Size20.Box())">Products</FluentNavItem>
-        <FluentNavItem Href="/Account" Active="@IsActive("Account", null)" IconRest="@(new Icons.Regular.Size20.Building())" IconActive="@(new Icons.Filled.Size20.Building())">Account</FluentNavItem>
+
+        @if (!WebPortalUserSessionStateContainer.IsStaff || !string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            <FluentNavItem Href="/Account" Active="@IsActive("Account")" IconRest="@(new Icons.Regular.Size20.Building())" IconActive="@(new Icons.Filled.Size20.Building())">Account</FluentNavItem>
+        }
     }
 
     @if (Session != null && Config.ShowDiagnostics)
@@ -33,33 +43,17 @@
 @code {
     private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
 
-    private bool IsStaff => Session?.AuthProvider == "credentials";
-
     protected override void OnInitialized()
     {
         NavigationManager.LocationChanged += OnLocationChanged;
         WebPortalUserSessionStateContainer.OnChange += OnSessionChanged;
     }
 
-    // Matches the page path, and for the Account page also its tab, so Orders, Quotes, Billing and Account highlight separately.
-    private bool IsActive(string path, string? tab = "*")
+    private bool IsActive(string path)
     {
         Uri uri = new(NavigationManager.Uri);
         string currentPath = NavigationManager.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).TrimEnd('/');
-        if (!string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (tab == "*")
-        {
-            return true;
-        }
-
-        string? currentTab = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("tab", out var value) ? value.ToString() : null;
-        return tab == null
-            ? currentTab is null or "" || currentTab is not ("orders" or "quotes" or "billing")
-            : string.Equals(currentTab, tab, StringComparison.OrdinalIgnoreCase);
+        return string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);

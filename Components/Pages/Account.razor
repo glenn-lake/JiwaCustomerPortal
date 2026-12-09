@@ -1,12 +1,8 @@
 @page "/Account"
 @attribute [type: RenderModeInteractiveServer]
-@using JiwaCustomerPortal.Components.AutoQueryGrid
-@using JiwaCustomerPortal.Components.AutoQueryGrid.Inventory
+@inherits JiwaCustomerPortal.Components.Customer.CustomerPageBase
+@using JiwaCustomerPortal.Components.Customer
 @using JiwaCustomerPortal.Components.Grid
-@using ServiceStack;
-@inject NavigationManager NavigationManager
-@inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
-@inject BrowserService BrowserService
 
 <PageTitle>Account</PageTitle>
 
@@ -15,7 +11,7 @@
     <Throbber></Throbber>
 }
 
-<StatusMessage Message="@statusMessage"/>
+<StatusMessage Message="@statusMessage" Intent="@statusIntent" />
 
 @if (ContactNameToCreate != null)
 {
@@ -24,7 +20,7 @@
 
 @if (ContactNameToEdit != null)
 {
-    <CreateEditContactDialog Title="Edit contact" ContactName = "@ContactNameToEdit" OnClose="@EditContactDialogClosed" />
+    <CreateEditContactDialog Title="Edit contact" ContactName="@ContactNameToEdit" OnClose="@EditContactDialogClosed" />
 }
 
 @if (ContactNameToDelete != null)
@@ -32,158 +28,53 @@
     <ModalDialogOKCancel Title="Delete contact?" Text="@($"Delete contact {ContactNameToDelete.DisplayName()}, {ContactNameToDelete.EmailAddress}?")" OnClose="@DeleteContactConfirmationDialogClosed" />
 }
 
-@if (Debtor != null)
+@if (NeedsCustomer)
+{
+    <PageHeader Title="Account" />
+    <ChooseCustomerNotice What="contacts and addresses" />
+}
+else if (Debtor != null)
 {
     <PageHeader Title="@Debtor.Name" Subtitle="@($"Account {Debtor.AccountNo}")" />
 
-    <FluentTabs ActiveTabId="@SelectedTabId" ActiveTabIdChanged="@((string? id) => OnSelectTab(id ?? "Contacts-tab"))">
-        <FluentTab Id="Contacts-tab" Header="Contacts">
-            <div class="tab-panel">
-                <Grid @ref="@ContactsGrid" Name="Contacts" Cells="@ContactsGridCells" CellButtonClicked="@ContactsGrid_CellButtonClicked" DisplayMethod="@DisplayContacts" />
+    <h2 class="section-title" style="margin-top:0">Contacts</h2>
+    <Grid Name="Contacts" Cells="@ContactsGridCells" CellButtonClicked="@ContactsGrid_CellButtonClicked" DisplayMethod="@DisplayContacts" />
+    @if (CanManageContacts)
+    {
+        <div class="form-actions">
+            <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.PersonAdd())" OnClick="CreateContactName">Add contact</FluentButton>
+        </div>
+    }
 
-                @if (WebPortalUserSessionStateContainer?.WebPortalUserSession?.IsAdminRole == true)
-                {
-                    <div class="form-actions">
-                        <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.PersonAdd())" OnClick="(() => CreateContactName())">Add contact</FluentButton>
-                    </div>
-                }
-            </div>
-        </FluentTab>
+    <h2 class="section-title">Mailing address</h2>
+    <div class="surface">
+        <address class="postal-address">
+            @foreach (string line in AddressLines(Debtor.Address1, Debtor.Address2, $"{Debtor.Address3} {Debtor.Address4} {Debtor.Postcode}", Debtor.Country))
+            {
+                @line<br />
+            }
+        </address>
+    </div>
 
-        <FluentTab Id="Address-tab" Header="Addresses">
-            <div class="tab-panel">
+    <h2 class="section-title">Delivery addresses</h2>
+    @if (Debtor.DeliveryAddresses == null || Debtor.DeliveryAddresses.Count == 0)
+    {
+        <p class="text-muted">No delivery addresses.</p>
+    }
+    else
+    {
+        <div class="address-cards">
+            @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.Debtors.DebtorDeliveryAddress address in Debtor.DeliveryAddresses)
+            {
                 <div class="surface">
-                    <h2 class="section-title" style="margin-top:0">Mailing address</h2>
-                    <div class="form-grid">
-                        <div class="span-6"><span class="field-label">Address 1</span><span class="field-value">@Debtor.Address1</span></div>
-                        <div class="span-6"><span class="field-label">Address 2</span><span class="field-value">@Debtor.Address2</span></div>
-                        <div class="span-3"><span class="field-label">Suburb</span><span class="field-value">@Debtor.Address3</span></div>
-                        <div class="span-3"><span class="field-label">State</span><span class="field-value">@Debtor.Address4</span></div>
-                        <div class="span-3"><span class="field-label">Postcode</span><span class="field-value">@Debtor.Postcode</span></div>
-                        <div class="span-3"><span class="field-label">Country</span><span class="field-value">@Debtor.Country</span></div>
-                    </div>
+                    <address class="postal-address">
+                        @foreach (string line in AddressLines(address.Address1, address.Address2, $"{address.Address3} {address.Address4} {address.Postcode}", address.Country))
+                        {
+                            @line<br />
+                        }
+                    </address>
                 </div>
-
-                <h2 class="section-title">Delivery addresses</h2>
-                <Grid @ref="@DeliveryAddressesGrid" Name="DeliveryAddresses" Cells="@DeliveryAddressesGridCells" DisplayMethod="@DisplayDeliveryAddresses" />
-            </div>
-        </FluentTab>
-
-        <FluentTab Id="Financials-tab" Header="Billing">
-            <div class="tab-panel">
-                <h2 class="section-title" style="margin-top:0">Balances</h2>
-                <Grid @ref="@BalancesGrid" Name="Balances" Cells="@BalancesGridCells" DisplayMethod="@DisplayBalances" />
-
-                <h2 class="section-title">Statements</h2>
-                <FluentStack HorizontalGap="8" Wrap="true">
-                    <FluentAnchorButton Href="@($"StatementPDF/{DateTime.Now:yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer" IconStart="@(new Icons.Regular.Size20.DocumentPdf())">Today</FluentAnchorButton>
-                    @for (int i = 1; i < 12; i++)
-                    {
-                        DateTime statementDate = DateTime.Now.Date.AddMonths(-i).LastDayOfMonth();
-                        <FluentAnchorButton Appearance="ButtonAppearance.Subtle" Href="@($"StatementPDF/{statementDate.LastDayOfMonth():yyyy-MM-dd}/{Debtor.DebtorID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer">@statementDate.ToString("MMM yy")</FluentAnchorButton>
-                    }
-                </FluentStack>
-
-                <h2 class="section-title">Transactions</h2>
-                @if (LazyLoadTabIds.Contains("Financials-tab"))
-                {
-                    <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_List"
-                    QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_Debtor_Transactions_ListQuery"
-                    CaptionMaps=@(new Dictionary<string, string>
-                          {
-                          ["InvRemitNo"] = "Invoice / Remit No.",
-                          ["TranDate"] = "Date",
-                          ["DueDate"] = "Due Date",
-                          ["DebitAmountIncTax"] = "Debit",
-                          ["CreditAmountIncTax"] = "Credit",
-                          ["GSTAmount"] = "Tax",
-                          ["Ref"] = "Reference",
-                          ["CurrencyShortName"] = "Currency",
-                          ["AllocatedAmount"] = "Paid",
-                          ["OutstandingAmount"] = "Owing"
-                          } )
-                    HiddenColumns=@(new List<string>() { "SourceID", "DecimalPlaces", "CurrencyID", "DebitCredit" })
-                    AutoQuery="@DebtorsTransactionsAutoQuery"
-                    NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                    APIExceptionCallbackMethod="@APIException"
-                    DataCellRenderFragmentCallbackMethod="@TransactionsGridDataCellRenderFragment"
-                    EmptyText="No transactions yet."
-                    ExportFileName="transactions"
-                    SearchFields=@(new List<string>() { "InvRemitNoContains" })
-                    SearchPlaceholder="Search by invoice / remit no."></JiwaAPIAutoQueryGrid>
-                }
-            </div>
-        </FluentTab>
-
-        <FluentTab Id="SalesOrders-tab" Header="Orders">
-            <div class="tab-panel">
-                @if (LazyLoadTabIds.Contains("SalesOrders-tab"))
-                {
-                    <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesOrder_List"
-                    QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesOrder_ListQuery"
-                    CaptionMaps=@(new Dictionary<string, string>
-                          {
-                              ["InvoiceNoDashHistoryNo"] = "Sales Order No.",
-                              ["HistoryNo"] = "History No.",
-                              ["InvoiceInitDate"] = "Date",
-                              ["OrderNo"] = "Order No.",
-                              ["SOReference"] = "Reference",
-                              ["FXInvoiceTotalIncTax"] = "Order Total",
-                              ["TotalAllocated"] = "Amount Paid",
-                              ["CreditNote"] = "Credit",
-                              ["CurrencyShortName"] = "Currency",
-                              ["DueDate"] = "Pay By"
-                          } )
-                    HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
-                    AutoQuery="@SalesOrdersAutoQuery"
-                    NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                    APIExceptionCallbackMethod="@APIException"
-                    DataCellRenderFragmentCallbackMethod="@SalesOrdersGridDataCellRenderFragment"
-                    EmptyText="No orders yet."
-                    ExportFileName="orders"
-                    SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
-                    SearchPlaceholder="Search by sales order no."></JiwaAPIAutoQueryGrid>
-                }
-            </div>
-        </FluentTab>
-
-        <FluentTab Id="SalesQuotes-tab" Header="Quotes">
-            <div class="tab-panel">
-                @if (LazyLoadTabIds.Contains("SalesQuotes-tab"))
-                {
-                    <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesQuote_List"
-                    QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_SalesQuote_ListQuery"
-                    CaptionMaps=@(new Dictionary<string, string>
-                          {
-                              ["InvoiceNoDashHistoryNo"] = "Sales Quote No.",
-                              ["HistoryNo"] = "History No.",
-                              ["InvoiceInitDate"] = "Date",
-                              ["OrderNo"] = "Order No.",
-                              ["QOReference"] = "Reference",
-                              ["FXInvoiceTotalIncTax"] = "Quote Total",
-                              ["CurrencyShortName"] = "Currency"
-                          } )
-                    HiddenColumns=@(new List<string>() { "InvoiceID", "CurrencyID" })
-                    AutoQuery="@SalesQuotesAutoQuery"
-                    NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                    APIExceptionCallbackMethod="@APIException"
-                    DataCellRenderFragmentCallbackMethod="@SalesQuotesGridDataCellRenderFragment"
-                    HeaderCellRenderFragmentCallbackMethod="@SalesQuotesGridHeaderCellRenderFragment"
-                    EmptyText="No quotes yet."
-                    ExportFileName="quotes"
-                    SearchFields=@(new List<string>() { "InvoiceNoDashHistoryNoContains" })
-                    SearchPlaceholder="Search by sales quote no."></JiwaAPIAutoQueryGrid>
-                }
-            </div>
-        </FluentTab>
-
-        <FluentTab Id="Backorders-tab" Header="Backorders">
-            <div class="tab-panel">
-                @if (BackOrders != null)
-                {
-                    <Grid @ref="@BackOrdersGrid" Name="BackOrders" Cells="@BackOrdersGridCells" CellButtonClicked="@BackOrdersGrid_CellButtonClicked" DisplayMethod="@DisplayBackOrders" />
-                }
-            </div>
-        </FluentTab>
-    </FluentTabs>
+            }
+        </div>
+    }
 }
