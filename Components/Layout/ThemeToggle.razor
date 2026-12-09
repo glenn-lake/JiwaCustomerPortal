@@ -1,5 +1,4 @@
 @inject IThemeService ThemeService
-@inject IJSRuntime JS
 
 @* Light/dark switch. The choice is saved in this browser only, so each user keeps their own setting. *@
 <FluentButton Appearance="ButtonAppearance.Subtle"
@@ -24,7 +23,5 @@
     {
         isDark = !isDark;
         await ThemeService.SetThemeAsync(isDark ? ThemeMode.Dark : ThemeMode.Light);
-        // Pages not yet converted to Fluent components still use Bootstrap styles, which follow data-bs-theme.
-        await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-bs-theme", isDark ? "dark" : "light");
     }
 }

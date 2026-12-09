@@ -14,13 +14,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Data\**" />
-    <Compile Remove="wwwroot\bootstrap\**" />
     <Content Remove="Data\**" />
-    <Content Remove="wwwroot\bootstrap\**" />
     <EmbeddedResource Remove="Data\**" />
-    <EmbeddedResource Remove="wwwroot\bootstrap\**" />
     <None Remove="Data\**" />
-    <None Remove="wwwroot\bootstrap\**" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />

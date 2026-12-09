@@ -417,19 +417,7 @@ namespace JiwaCustomerPortal.Components.AutoQueryGrid
         {
             return item.GetType().GetProperty(propertyName).GetValue(item, null);
         }
-
         #region "Pagination stuff"
-        public string PageButtonStyle(int pageNumber)
-        {
-            if (pageNumber == CurrentPageNumber())
-            {
-                return "btn btn-primary";
-            }
-            else
-            {
-                return "btn btn-secondary";
-            }
-        }
 
         public int RecordCount()
         {

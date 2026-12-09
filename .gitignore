@@ -399,3 +399,6 @@ FodyWeavers.xsd
 
 # Local app configuration
 appsettings.*.json
+
+# Claude Code agent worktrees
+.claude/worktrees/

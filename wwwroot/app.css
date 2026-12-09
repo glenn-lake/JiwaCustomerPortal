@@ -1,3 +1,5 @@
+@import url('/_content/Microsoft.FluentUI.AspNetCore.Components/css/reboot.css');
+
 /* ---------- Base: Fluent design tokens drive colour and type everywhere ---------- */
 html, body {
     font-family: var(--fontFamilyBase, 'Segoe UI', system-ui, -apple-system, sans-serif);
@@ -5,29 +7,8 @@ html, body {
     background-color: var(--colorNeutralBackground2);
 }
 
-/* Bootstrap content (pages not yet converted) picks up the Fluent palette */
-:root {
-    --bs-body-font-family: var(--fontFamilyBase, 'Segoe UI', system-ui, sans-serif);
-    --bs-body-bg: var(--colorNeutralBackground1);
-    --bs-body-color: var(--colorNeutralForeground1);
-    --bs-primary: var(--colorBrandBackground);
-    --bs-link-color: var(--colorBrandForeground1);
-    --bs-link-hover-color: var(--colorBrandForeground2);
-    --bs-border-color: var(--colorNeutralStroke2);
-    --bs-border-radius: var(--borderRadiusMedium, 4px);
-}
-
-a, .btn-link {
+a {
     color: var(--colorBrandForeground1);
-}
-
-.btn-primary {
-    --bs-btn-bg: var(--colorBrandBackground);
-    --bs-btn-border-color: var(--colorBrandBackground);
-    --bs-btn-hover-bg: var(--colorBrandBackgroundHover);
-    --bs-btn-hover-border-color: var(--colorBrandBackgroundHover);
-    --bs-btn-active-bg: var(--colorBrandBackgroundPressed);
-    --bs-btn-active-border-color: var(--colorBrandBackgroundPressed);
 }
 
 h1:focus {
@@ -242,14 +223,6 @@ h1:focus {
         content: "An error has occurred."
     }
 
-.darker-border-checkbox.form-check-input {
-    border-color: #929292;
-}
-
-.JiwaAPIAutoQueryGridNavButton {
-    width: 70px !important;
-}
-/* Dashboard */
 .dashboard-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
