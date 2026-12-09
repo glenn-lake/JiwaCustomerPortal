@@ -193,7 +193,8 @@ namespace JiwaCustomerPortal.Components.Pages
                 scrollToDetail = false;
                 try
                 {
-                    await JSRuntime.InvokeVoidAsync("HTMLElement.prototype.scrollIntoView.call", detailHeading, new { block = "nearest" });
+                    IJSObjectReference module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/scrollIntoView.js");
+                    await module.InvokeVoidAsync("scrollIntoViewIfNeeded", detailHeading);
                 }
                 catch (JSException)
                 {

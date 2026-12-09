@@ -149,6 +149,10 @@
     font-weight: var(--fontWeightSemibold);
 }
 
+    .customer-card-title h2 {
+        scroll-margin-top: 72px; /* clear of the top bar when scrolled to on a phone */
+    }
+
     .customer-card-title h2:focus {
         outline: none;
     }
@@ -164,7 +168,7 @@
 
 .customer-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     gap: 10px;
     margin-top: 18px;
 }

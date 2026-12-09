@@ -42,7 +42,7 @@
             }
             else if (customerTotal > 0)
             {
-                @($"{customerSkip + 1}–{customerSkip + customers.Count} of {customerTotal} customers")
+                @($"{customerSkip + 1}–{customerSkip + customers.Count} of {customerTotal} customers · balances in {Config.LocalCurrency.ShortName}")
             }
         </p>
 
@@ -64,7 +64,7 @@
                             </span>
                         </span>
                         <span class="customer-row-side">
-                            <span class="customer-row-balance">@Config.FormattedCurrency(customer.CurrentBalance ?? 0, Config.LocalCurrency.RecID)</span>
+                            <span class="customer-row-balance" title="@($"Total balance in {Config.LocalCurrency.ShortName}, all currencies")">@Config.FormattedCurrency(customer.CurrentBalance ?? 0, Config.LocalCurrency.RecID)</span>
                             @if (customer.AccountOnHold == true)
                             {
                                 <span class="pill pill-warning">On hold</span>
