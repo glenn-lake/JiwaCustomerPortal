@@ -18,15 +18,17 @@
 
 <StatusMessage Message="@statusMessage" />
 
-<div class="card mb-3">
-    <div class="card-body">
-        <label for="SearchText" class="form-label">Search</label>
-        <input type="text" class="form-control" id="SearchText" @bind="@SearchText" @oninput="@(async x => { await SearchTextChanged((string)x.Value); })" />        
-    </div>
+<PageHeader Title="Products" Subtitle="Search the catalogue and select a product to see its details." />
+
+<div class="products-search">
+    <FluentTextInput Value="@SearchText" ValueChanged="@((string? value) => SearchTextChanged(value ?? string.Empty))" Immediate="true"
+                     Label="Search" Placeholder="Part no., description or classification" Width="100%">
+        <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+    </FluentTextInput>
 </div>
 
-<div class="row">
-    <div class="col-lg-7">
+<div class="products-layout">
+    <div>
         <JiwaAPIAutoQueryGrid @ref="InventoryItemsListGrid" 
             Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_ListOR"
             QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Inventory_Item_List_OR_ImmutableWarehouseQuery"
@@ -48,89 +50,100 @@
             </JiwaAPIAutoQueryGrid>        
     </div>
 
-    <div class="col-lg-5">
-        <div class="card mb-3">
-            <div class="card-header">Product Details</div>
-            <div class="card-body">
-                @if (SelectedProduct == null)
+    <section class="surface">
+        <h2 class="section-title" style="margin-top:0">Product details</h2>
+        @if (SelectedProduct == null)
+        {
+            <div class="product-empty text-muted">
+                <FluentIcon Value="@(new Icons.Regular.Size24.Box())" Color="Color.Disabled" />
+                <span>Select a product to view its details.</span>
+            </div>
+        }
+        else
+        {
+            @if (SelectedProduct.GalleryImages == null)
+            {
+                <div class="product-image-frame text-muted">
+                    <FluentSpinner Size="SpinnerSize.Small" />
+                    <span>Loading images…</span>
+                </div>
+            }
+            else
+            {
+                @if (SelectedProduct.GalleryImages.Count > 0)
                 {
-                    <div class="text-muted">Select a product to view full details.</div>
+                    <div class="product-image-frame">
+                        @{
+                            ProductGalleryImage? productImage = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex);
+                        }
+                        <img src="@productImage?.Source" alt="@productImage?.Title" />
+                    </div>
+
+                    @if (SelectedProduct.GalleryImages.Count > 1)
+                    {
+                        <div class="product-thumbnails">
+                            @foreach (ProductGalleryImage galleryImage in SelectedProduct.GalleryImages)
+                            {
+                                bool isActive = galleryImage.Index == SelectedProductImageIndex;
+                                <FluentButton Size="ButtonSize.Small" Appearance="@(isActive ? ButtonAppearance.Primary : ButtonAppearance.Outline)"
+                                              IconStart="@(new Icons.Regular.Size16.Image())" Title="@galleryImage.Title"
+                                              OnClick="(() => SelectedProductImageIndex = galleryImage.Index)">@galleryImage.Title</FluentButton>
+                            }
+                        </div>
+                    }
                 }
                 else
                 {
-                    @if (SelectedProduct.GalleryImages == null)
+                    <div class="product-image-frame text-muted">
+                        <FluentIcon Value="@(new Icons.Regular.Size24.Image())" Color="Color.Disabled" />
+                        <span>No images</span>
+                    </div>
+                }
+            }
+
+            <dl class="detail-list">
+                <dt>Part no.</dt>
+                <dd>@SelectedProduct.Product.PartNo</dd>
+
+                <dt>Description</dt>
+                <dd>@SelectedProduct.Product.Description</dd>
+
+                <dt>Classification</dt>
+                <dd>@SelectedProduct.Product.ClassificationDescription</dd>
+
+                <dt>Category</dt>
+                <dd>@ProductCategoryPath(SelectedProduct.Product)</dd>
+
+                @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials")
+                {
+                    <dt>Stock on hand</dt>
+                    <dd>@FormatStockOnHand(SelectedProduct.Product)</dd>
+                }
+
+                <dt>Available stock</dt>
+                <dd>@Config.FormattedDecimals(SelectedProduct.Product.AvailableStock, SelectedProduct.Product.QuantityDecimalPlaces, true)</dd>
+
+                <dt>List price</dt>
+                <dd>@Config.FormattedCurrency(SelectedProduct.Product.SellPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
+
+                @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider != "credentials")
+                {
+                    <dt>Your price</dt>
+                    if (SelectedProduct.CustomerSpecificPrice == null)
                     {
-                        <div class="mb-3 d-flex align-items-center justify-content-center border rounded bg-body-tertiary" style="height: 320px;">Loading image(s)...</div>
+                        <dd class="text-muted">Loading…</dd>
                     }
                     else
                     {
-                        @if (SelectedProduct.GalleryImages.Count > 0)
-                        {
-                            <div class="mb-2 d-flex align-items-center justify-content-center border rounded bg-body-tertiary" style="height: 320px;">
-                                @{
-                                    ProductGalleryImage? productImage = SelectedProduct.GalleryImages.FirstOrDefault(img => img.Index == SelectedProductImageIndex);
-                                }
-                                <img src="@productImage?.Source" alt="@productImage?.Title" style="max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;" />
-                            </div>
-
-                            @if (SelectedProduct.GalleryImages.Count > 1)
-                            {
-                                <div class="d-flex flex-wrap gap-2 mb-3">
-                                    @foreach (ProductGalleryImage galleryImage in SelectedProduct.GalleryImages)
-                                    {
-                                        bool isActive = galleryImage.Index == SelectedProductImageIndex;
-                                        <button class="btn btn-sm @(isActive ? "btn-primary" : "btn-outline-secondary")" @onclick="(() => SelectedProductImageIndex = galleryImage.Index)" title="@galleryImage.Title">@galleryImage.Title</button>
-                                    }
-                                </div>
-                            }
-                        }
+                        <dd>@Config.FormattedCurrency(SelectedProduct.CustomerSpecificPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
                     }
-
-                    <dl class="row mb-0">
-                        <dt class="col-sm-4">Part No.</dt>
-                        <dd class="col-sm-8">@SelectedProduct.Product.PartNo</dd>
-
-                        <dt class="col-sm-4">Description</dt>
-                        <dd class="col-sm-8">@SelectedProduct.Product.Description</dd>
-
-                        <dt class="col-sm-4">Classification</dt>
-                        <dd class="col-sm-8">@SelectedProduct.Product.ClassificationDescription</dd>
-
-                        <dt class="col-sm-4">Category Path</dt>
-                        <dd class="col-sm-8">@ProductCategoryPath(SelectedProduct.Product)</dd>
-
-                        @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials")
-                        {
-                            <dt class="col-sm-4">Stock on Hand</dt>
-                            <dd class="col-sm-8">@FormatStockOnHand(SelectedProduct.Product)</dd>
-                        }
-
-                        <dt class="col-sm-4">Available Stock</dt>
-                        <dd class="col-sm-8">@Config.FormattedDecimals(SelectedProduct.Product.AvailableStock, SelectedProduct.Product.QuantityDecimalPlaces, true)</dd>
-
-                        <dt class="col-sm-4">List Price</dt>
-                        <dd class="col-sm-8">@Config.FormattedCurrency(SelectedProduct.Product.SellPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-
-                        @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider != "credentials")
-                        {
-                            <dt class="col-sm-4">Your Price</dt>
-                            if(SelectedProduct.CustomerSpecificPrice == null)
-                            {
-                                <dd class="col-sm-8">Loading...</dd>
-                            }
-                            else
-                            {
-                                <dd class="col-sm-8">@Config.FormattedCurrency(SelectedProduct.CustomerSpecificPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-                            }                            
-                        }
-
-                        <dt class="col-sm-4">RRP</dt>
-                        <dd class="col-sm-8">@Config.FormattedCurrency(SelectedProduct.Product.RRPPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
-                    </dl>
                 }
-            </div>
-        </div>
-    </div>
+
+                <dt>RRP</dt>
+                <dd>@Config.FormattedCurrency(SelectedProduct.Product.RRPPrice, Config.LocalCurrency.RecID) @Config.LocalCurrency.ShortName</dd>
+            </dl>
+        }
+    </section>
 </div>
 
 @code {

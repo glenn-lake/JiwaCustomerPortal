@@ -1,0 +1,54 @@
+/* Product catalogue: search box, list beside the selected product's details and image gallery */
+.products-search {
+    max-width: 480px;
+    margin-bottom: 16px;
+}
+
+.products-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 1000px) {
+    .products-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.product-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.product-image-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 320px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    background: var(--colorNeutralBackground3);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusLarge, 8px);
+}
+
+    .product-image-frame img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+    }
+
+.product-thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.detail-list {
+    margin-top: 16px;
+}
