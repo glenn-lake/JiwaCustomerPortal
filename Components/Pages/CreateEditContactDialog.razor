@@ -41,7 +41,7 @@
                     {
                         <span class="pill pill-brand">
                             @tag.Text
-                            <FluentButton Appearance="ButtonAppearance.Transparent" Size="ButtonSize.Small" IconOnly="true" Title="@($"Remove tag {tag.Text}")"
+                            <FluentButton Appearance="ButtonAppearance.Transparent" Size="ButtonSize.Small" IconOnly="true" Title="@($"Remove tag {tag.Text}")" aria-label="@($"Remove tag {tag.Text}")"
                                           IconStart="@(new Icons.Regular.Size16.Dismiss())" OnClick="@(() => RemoveTag(tag))" />
                         </span>
                     }

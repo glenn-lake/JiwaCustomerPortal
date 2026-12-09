@@ -9,7 +9,7 @@
 
 @* The dialog stays rendered while closed (just hidden) so the product grid keeps its page, search and selection between openings. *@
 <div id="inventorySelectionDialog" style="display:@(isOpen ? "contents" : "none")">
-    <PortalDialog Title="@Title" OnDismiss="Close" Size="Large">
+    <PortalDialog Title="@Title" OnDismiss="Close" Size="Large" Visible="@isOpen">
         <ChildContent>
             @if (InventoryItemsListGrid != null && InventoryItemsListGrid.APIRequestInProgress)
             {

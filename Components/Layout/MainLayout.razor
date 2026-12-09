@@ -1,8 +1,15 @@
 @inherits LayoutComponentBase
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject NavigationManager NavigationManager
 
 @* The layout renders on the server as plain HTML on every request, so the header, menu and signed-in user are on the page
    immediately. Only the navigation menu and theme switch are interactive. *@
+
+@* Skip link: the first thing keyboard users reach. The href keeps the current path because <base href="/"> would otherwise
+   turn "#main-content" into a link to the home page; the onclick moves focus into the content in case Blazor's own
+   handling of same-page links only scrolls. *@
+<a href="@SkipLinkHref" class="skip-link" onclick="var m = document.getElementById('main-content'); if (m) { m.focus(); }">Skip to main content</a>
+
 <FluentLayout>
     <FluentLayoutItem Area="LayoutArea.Header" Class="app-header">
         <FluentLayoutHamburger />
@@ -24,21 +31,23 @@
     </FluentLayoutItem>
 
     <FluentLayoutItem Area="LayoutArea.Content" Class="app-content">
+        <div id="main-content" tabindex="-1">
         @if (!string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
         {
             @* Staff viewing the portal as a customer: say so on every page, with a way out. *@
             <div class="viewing-as-banner" role="status">
                 <FluentIcon Value="@(new Icons.Regular.Size20.Eye())" Color="Color.Custom" CustomColor="currentColor" />
                 <span>Viewing as <strong>@WebPortalUserSessionStateContainer.ViewingDebtorName</strong></span>
-                <a href="/Customers">Change</a>
+                <a href="/Customers" aria-label="Change which customer you are viewing as">Change</a>
                 <form method="post" action="/account/view-as/end">
                     <AntiforgeryToken />
                     <input type="hidden" name="returnUrl" value="/Customers" />
-                    <button type="submit">End</button>
+                    <button type="submit" aria-label="End viewing as customer">End</button>
                 </form>
             </div>
         }
         @Body
+        </div>
     </FluentLayoutItem>
 </FluentLayout>
 
@@ -50,4 +59,7 @@
 
 @code {
     private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
+
+    // The current page plus the fragment, relative to <base href="/">.
+    private string SkipLinkHref => NavigationManager.ToBaseRelativePath(NavigationManager.Uri).Split('#')[0] + "#main-content";
 }

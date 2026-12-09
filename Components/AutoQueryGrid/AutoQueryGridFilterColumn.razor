@@ -10,8 +10,8 @@
 
         <h3 class="section-title" style="margin-top:0">Sort</h3>
         <FluentStack HorizontalGap="8">
-            <FluentButton Appearance="@SortButtonAppearance(JiwaAutoQueryColumn<Model>.SortOrders.Ascending, Column.SortOrder)" IconStart="@(new Icons.Regular.Size20.ArrowSortUp())" OnClick="_ => Sort(JiwaAutoQueryColumn<Model>.SortOrders.Ascending)">Ascending</FluentButton>
-            <FluentButton Appearance="@SortButtonAppearance(JiwaAutoQueryColumn<Model>.SortOrders.Descending, Column.SortOrder)" IconStart="@(new Icons.Regular.Size20.ArrowSortDown())" OnClick="_ => Sort(JiwaAutoQueryColumn<Model>.SortOrders.Descending)">Descending</FluentButton>
+            <FluentButton Appearance="@SortButtonAppearance(JiwaAutoQueryColumn<Model>.SortOrders.Ascending, Column.SortOrder)" IconStart="@(new Icons.Regular.Size20.ArrowSortUp())" aria-pressed="@(Column.SortOrder == JiwaAutoQueryColumn<Model>.SortOrders.Ascending ? "true" : "false")" OnClick="_ => Sort(JiwaAutoQueryColumn<Model>.SortOrders.Ascending)">Ascending</FluentButton>
+            <FluentButton Appearance="@SortButtonAppearance(JiwaAutoQueryColumn<Model>.SortOrders.Descending, Column.SortOrder)" IconStart="@(new Icons.Regular.Size20.ArrowSortDown())" aria-pressed="@(Column.SortOrder == JiwaAutoQueryColumn<Model>.SortOrders.Descending ? "true" : "false")" OnClick="_ => Sort(JiwaAutoQueryColumn<Model>.SortOrders.Descending)">Descending</FluentButton>
         </FluentStack>
 
         <h3 class="section-title">Filters</h3>
@@ -20,7 +20,7 @@
             <FluentStack HorizontalGap="8" Wrap="true" Style="margin-bottom: 12px">
                 @foreach (JiwaAutoQueryColumnFilter columnFilter in Column.Filters)
                 {
-                    <FluentButton Size="ButtonSize.Small" Shape="ButtonShape.Circular" IconEnd="@(new Icons.Regular.Size16.Dismiss())" Title="Remove filter" OnClick="_ => RemoveFilter(columnFilter)">
+                    <FluentButton Size="ButtonSize.Small" Shape="ButtonShape.Circular" IconEnd="@(new Icons.Regular.Size16.Dismiss())" Title="Remove filter" aria-label="@($"Remove filter {columnFilter.FilterOperator.DisplayValue} {columnFilter.FilterValue}")" OnClick="_ => RemoveFilter(columnFilter)">
                         @columnFilter.FilterOperator.DisplayValue @columnFilter.FilterValue
                     </FluentButton>
                 }

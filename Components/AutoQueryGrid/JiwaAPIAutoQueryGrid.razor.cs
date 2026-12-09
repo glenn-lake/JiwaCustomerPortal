@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using ServiceStack;
 using System.IO;
 using Microsoft.JSInterop;
@@ -921,16 +922,34 @@ namespace JiwaCustomerPortal.Components.AutoQueryGrid
             await InvokeAsync(StateHasChanged);
         }
 
+        private static string? AriaSort(JiwaAutoQueryColumn<Model> column) => column.SortOrder switch
+        {
+            JiwaAutoQueryColumn<Model>.SortOrders.Ascending => "ascending",
+            JiwaAutoQueryColumn<Model>.SortOrders.Descending => "descending",
+            _ => null
+        };
+
+        // Rows select on click when the page listens for selection and there's no Select button to do it; those rows also take
+        // keyboard focus and select with Enter.
+        private bool RowsSelectable => ItemSelectedCallbackMethod.HasDelegate && !AddSelectButtonColumn;
+
+        private void OnRowKeyDown(KeyboardEventArgs e, Model item)
+        {
+            if (RowsSelectable && e.Key == "Enter")
+            {
+                OnRowClick(item);
+            }
+        }
+
         public string RowClass(Model item)
         {
+            string classes = RowsSelectable ? "clickable" : "";
             if (SelectedItem != null && SelectedItem.Equals(item))
             {
-                return "selected clickable";
+                classes += " selected clickable";
             }
-            else
-            {
-                return "";
-            }
+
+            return classes.Trim();
         }
        
         public async void OnSelectItem(Model item)
