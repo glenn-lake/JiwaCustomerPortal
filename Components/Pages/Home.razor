@@ -1,11 +1,12 @@
 @page "/"
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject Microsoft.Extensions.Options.IOptions<JiwaCustomerPortal.Options.BrandingOptions> BrandingOptions
 
-<PageTitle>@(Session == null ? "Welcome" : "Dashboard")</PageTitle>
+<BrandedTitle>@(Session == null ? "Welcome" : "Dashboard")</BrandedTitle>
 
 @if (Session == null)
 {
-    <PageHeader Title="Welcome" Subtitle="View your account, orders, quotes and statements, and order products online." />
+    <PageHeader Title="Welcome" Subtitle="@Branding.WelcomeText" />
 
     <div class="surface" style="max-width: 640px">
         <FluentStack Orientation="Orientation.Vertical" VerticalGap="16">
@@ -14,6 +15,24 @@
                 <FluentAnchorButton Href="/User/SignIn" Appearance="ButtonAppearance.Primary">Sign in</FluentAnchorButton>
                 <FluentAnchorButton Href="/User/ForgotPassword" Appearance="ButtonAppearance.Subtle">Forgot your password?</FluentAnchorButton>
             </FluentStack>
+            @if (Branding.HasSupportContact)
+            {
+                <FluentText Size="TextSize.Size200" Class="text-muted">
+                    Need help? Contact
+                    @if (!string.IsNullOrWhiteSpace(Branding.SupportEmail))
+                    {
+                        <a href="@($"mailto:{Branding.SupportEmail.Trim()}")">@Branding.SupportEmail.Trim()</a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Branding.SupportEmail) && !string.IsNullOrWhiteSpace(Branding.SupportPhone))
+                    {
+                        <text> or </text>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Branding.SupportPhone))
+                    {
+                        <a href="@($"tel:{Branding.SupportPhone.Trim().Replace(" ", "")}")">@Branding.SupportPhone.Trim()</a>
+                    }
+                </FluentText>
+            }
         </FluentStack>
     </div>
 }
@@ -34,7 +53,9 @@ else
 }
 
 @code {
-    private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
+    private JiwaCustomerPortal.Options.BrandingOptions Branding => BrandingOptions.Value;
+
+    private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session =>WebPortalUserSessionStateContainer.WebPortalUserSession;
 
     private string FirstName => (Session?.AuthProvider == "credentials" ? Session?.JiwaStaffFirstname ?? Session?.JiwaStaffUsername : Session?.DebtorContactNameFirstName) ?? "back";
 }

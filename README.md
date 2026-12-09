@@ -36,6 +36,31 @@ If authenticated as a debtor contact, only those debtor contacts with the debtor
 
 For Jiwa staff members, API route permissions will control what functions they are able to perform.
 
+## Branding
+
+The portal can be branded for your business from the `Branding` section of `appsettings.json`, without code changes:
+
+```json
+"Branding": {
+  "CompanyName": "Customer Portal",
+  "LogoUrl": "favicon.png",
+  "BrandColour": "#2563EB",
+  "WelcomeText": "View your account, orders, quotes and statements, and order products online.",
+  "SupportEmail": "",
+  "SupportPhone": ""
+}
+```
+
+| Setting | Purpose |
+| --- | --- |
+| `CompanyName` | Shown in the header, and appended to page titles (e.g. "Sign in · Acme Supplies"). |
+| `LogoUrl` | Header logo, shown 24px high. A path relative to `wwwroot` (e.g. `images/logo.png` - copy the file into `wwwroot/images`) or an absolute URL. |
+| `BrandColour` | Optional `#RGB` or `#RRGGBB` colour. When set, the Fluent UI brand palette (header bar, buttons, links, selection) is generated from it, in both light and dark themes. Leave empty to use the default Fluent palette. Invalid values are ignored. |
+| `WelcomeText` | Subtitle on the home page when nobody is signed in. |
+| `SupportEmail`, `SupportPhone` | Optional. When either is set, a "Need help? Contact ..." line is shown on the home page. |
+
+Settings are read at startup, so restart the portal (or the Windows service) after changing them. As with other settings, they can also be supplied as environment variables, e.g. `Branding__CompanyName`.
+
 ## Application integration sign-in
 
 Open `https://<portal-host>/integration/auth` in a JavaScript-enabled browser or embedded browser control. Customer sign-in requires `AllowCustomerLogin` and the same customer portal role and API permissions as the normal customer sign-in. If the email matches multiple contacts, the user selects an identity and re-enters the password.

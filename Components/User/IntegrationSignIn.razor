@@ -15,7 +15,7 @@
 @inject StaffLoginAccess StaffLoginAccess
 @implements IAsyncDisposable
 
-<PageTitle>Sign in</PageTitle>
+<BrandedTitle>Sign in</BrandedTitle>
 
 <PageHeader Title="@(staffSessionId != null && pendingResult == null ? "Choose a customer" : "Sign in")"
             Subtitle="@(staffSessionId != null && pendingResult == null ? "Select the customer account to continue with." : UseStaffLogin ? "Use your Jiwa staff username and password." : "Use the email address and password for your customer account.")" />
