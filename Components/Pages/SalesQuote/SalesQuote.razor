@@ -8,6 +8,7 @@
 @using Microsoft.AspNetCore.WebUtilities
 @using JiwaFinancials.Jiwa.JiwaServiceModel.CustomFields;
 @using JiwaCustomerPortal.Components.Grid;
+@using JiwaCustomerPortal.Components.Customer
 @using JiwaCustomerPortal.Components.Grid.CustomField
 
 <PageTitle>Sales quote</PageTitle>
@@ -55,6 +56,8 @@
     {
         <JiwaInventoryAutoQueryModalSelectionDialog @ref="@AddItemDialog" Title="Select an item" OnItemSelected="@AddInventoryItem" />
     }
+
+    <RecordBackLink DebtorID="@salesQuote.DebtorID" AccountNo="@salesQuote.DebtorAccountNo" DebtorName="@salesQuote.DebtorName" Page="Quotes" />
 
     <PageHeader Title="@($"Sales quote {salesQuote.QuoteNo}")" Subtitle="@salesQuote.DebtorName">
         <Actions>

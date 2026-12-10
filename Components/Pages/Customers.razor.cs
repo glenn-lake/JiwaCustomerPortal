@@ -36,6 +36,12 @@ namespace JiwaCustomerPortal.Components.Pages
                 Debtor = await SendToAPI(new DebtorGETRequest { DebtorID = viewingDebtorID });
             }
 
+            // Coming back to a customer (eg from one of their orders): open the list at the page that holds them.
+            if (!string.IsNullOrWhiteSpace(AccountNo))
+            {
+                customerSkip = await PageStartForAsync(AccountNo.Trim());
+            }
+
             await LoadCustomersAsync();
 
             // Nothing chosen yet: start with the first customer in the list.
@@ -95,6 +101,28 @@ namespace JiwaCustomerPortal.Components.Pages
                 {
                     listLoading = false;
                 }
+            }
+        }
+
+        // The first row of the list page holding this account no., in the default order (by account no., no search): the
+        // number of accounts up to and including it gives its position.
+        private async Task<int> PageStartForAsync(string accountNo)
+        {
+            var query = new JiwaFinancials.Jiwa.JiwaServiceModel.Tables.Or.v_Jiwa_Debtor_ListORQuery
+            {
+                Fields = "DebtorID",
+                AccountNoBetween = ["", accountNo],
+                Take = 1,
+                Include = "Total",
+            };
+            try
+            {
+                var response = await JiwaAPI.GetAsync(query, WebPortalUserSessionStateContainer.WebPortalUserSession?.Id, null);
+                return Math.Max(0, response.Total - 1) / PageSize * PageSize;
+            }
+            catch (Exception)
+            {
+                return 0; // only a convenience: the first page still works
             }
         }
 
