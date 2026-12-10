@@ -11,6 +11,7 @@
 @using JiwaFinancials.Jiwa.JiwaServiceModel;
 @using JiwaFinancials.Jiwa.JiwaServiceModel.CustomFields;
 @using JiwaCustomerPortal.Components.Grid;
+@using JiwaCustomerPortal.Components.Customer
 
 <PageTitle>Sales order</PageTitle>
 
@@ -32,6 +33,8 @@
     {
         <JiwaInventoryAutoQueryModalSelectionDialog @ref="@AddItemDialog" Title="Select an item" OnItemSelected="@AddInventoryItem" />
     }
+
+    <RecordBackLink DebtorID="@salesOrder.DebtorID" AccountNo="@salesOrder.DebtorAccountNo" DebtorName="@salesOrder.DebtorName" Page="Orders" />
 
     <PageHeader Title="@($"Sales order {salesOrder.InvoiceNo}")" Subtitle="@salesOrder.DebtorName">
         <Actions>

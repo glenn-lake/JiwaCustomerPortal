@@ -516,6 +516,11 @@ h1:focus {
 
         .staff-customer-breadcrumb a:hover { text-decoration: underline; }
 
+    .staff-customer-breadcrumb .breadcrumb-separator {
+        margin: 0 6px;
+        color: var(--colorNeutralForeground3);
+    }
+
 .staff-customer-header {
     display: flex;
     align-items: flex-start;
