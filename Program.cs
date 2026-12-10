@@ -4,6 +4,7 @@ using Microsoft.FluentUI.AspNetCore.Components;
 using JiwaCustomerPortal.Services;
 using Microsoft.AspNetCore.Components;
 using System.Net;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace JiwaCustomerPortal
 {
@@ -38,18 +39,48 @@ namespace JiwaCustomerPortal
             // We want to read some config settings and we should wait until thats' finished before proceediing
             // if it fails, it will throw an exception and we'll not be able to start - which is what we want because
             // we can't do anything without the API, and if the call to the API to get some config values fails then we cannot go on.
-            try
+            // The API may still be starting (or briefly unreachable) when the portal starts, eg after a container restart, so try a few
+            // times before giving up: StartupApiAttempts (default 6) tries, StartupApiRetrySeconds (default 10) apart.
+            int startupAttempts = Math.Max(1, configuration.GetValue("StartupApiAttempts", 6));
+            int startupRetrySeconds = Math.Max(1, configuration.GetValue("StartupApiRetrySeconds", 10));
+            for (int attempt = 1; ; attempt++)
             {
-                Task readConfigTask = Task.Run(async () =>
+                try
                 {
-                    await Config.ReadSettingsFromAPI();
-                });
-                readConfigTask.Wait();
+                    Task readConfigTask = Task.Run(async () =>
+                    {
+                        await Config.ReadSettingsFromAPI();
+                    });
+                    readConfigTask.Wait();
+                    break;
+                }
+                catch (Exception ex) when (attempt < startupAttempts)
+                {
+                    Console.Error.WriteLine($"Could not read the Config settings from the Jiwa API at {Config.JiwaAPIURL} (attempt {attempt} of {startupAttempts}): {ex.GetInnerMostException().Message}. Retrying in {startupRetrySeconds}s.");
+                    Thread.Sleep(TimeSpan.FromSeconds(startupRetrySeconds));
+                }
+                catch (Exception ex)
+                {
+                    // wrap the exception with something more obvious to the operator what the problem is.
+                    throw new Exception($"Could not read the Config settings from the API - ensure the Jiwa API is running and you have configured in appsettings.json the correct value for JiwaAPIURL and JiwaAPIKey. Also ensure route permissions are set appropriately. {ex.GetInnerMostException().Message}", ex);
+                }
             }
-            catch (Exception ex)
+
+            // Keys that encrypt the sign-in cookie and the sign-in, view-as and integration tickets. By default ASP.NET keeps them
+            // in the user profile, which a container loses on every restart (signing everyone out), so in a container set one of:
+            //  - DataProtection:KeysBlobUri: a blob URL with a SAS token (read/write) in an Azure Storage account;
+            //  - DataProtection:KeysFolder: a folder on persistent storage, eg an Azure Files volume.
+            // The fixed application name keeps the same keys valid if the app's install folder changes.
+            var dataProtection = builder.Services.AddDataProtection().SetApplicationName("JiwaCustomerPortal");
+            string? keysBlobUri = configuration["DataProtection:KeysBlobUri"];
+            string? keysFolder = configuration["DataProtection:KeysFolder"];
+            if (!string.IsNullOrWhiteSpace(keysBlobUri))
             {
-                // wrap the exception with something more obvious to the operator what the problem is.
-                throw new Exception($"Could not read the Config settings from the API - ensure the Jiwa API is running and you have configured in appsettings.json the correct value for JiwaAPIURL and JiwaAPIKey. Also ensure route permissions are set appropriately. {ex.GetInnerMostException().Message}", ex);
+                dataProtection.PersistKeysToAzureBlobStorage(new Uri(keysBlobUri));
+            }
+            else if (!string.IsNullOrWhiteSpace(keysFolder))
+            {
+                dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysFolder));
             }
 
             // Add services to the container.

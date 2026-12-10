@@ -1,0 +1,15 @@
+# Keep the image build small and free of local-only files
+.git
+.gitignore
+.vs
+.vscode
+.claude
+**/bin
+**/obj
+*.user
+appsettings.Development.json
+Scripts
+Dockerfile
+.dockerignore
+DEPLOY.md
+.github
