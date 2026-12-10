@@ -77,7 +77,7 @@
     <table class="data-table data-table-cards has-header-chips" @ref="TableElement">
         <thead>
             <tr>
-                @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
+                @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
                 {
                     @HeaderCellRenderFragment(column)
                 }
@@ -93,7 +93,7 @@
                 @for (int skeletonRow = 0; skeletonRow < SkeletonRowCount; skeletonRow++)
                 {
                     <tr class="skeleton-row" aria-hidden="true">
-                        @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
+                        @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
                         {
                             <td data-label="@column.Caption"><FluentSkeleton Shimmer="true" Height="14px" Width="@SkeletonWidth(skeletonRow, column.DisplayOrder)" /></td>
                         }
@@ -107,7 +107,7 @@
             else if (Response?.Results != null && Response.Results.Count == 0)
             {
                 <tr class="grid-empty-row">
-                    <td class="grid-empty-cell" data-label="" colspan="@(VisibleColumns.Count() + (AddSelectButtonColumn ? 1 : 0))">
+                    <td class="grid-empty-cell" data-label="" colspan="@(ShownColumns.Count() + (AddSelectButtonColumn ? 1 : 0))">
                         <div class="grid-empty" role="status">
                             <FluentIcon Value="@(new Icons.Regular.Size32.DocumentSearch())" Color="Color.Disabled" />
                             <p>@EmptyStateMessage()</p>
@@ -120,7 +120,7 @@
                 @foreach (Model item in Response.Results)
                 {
                     <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)" tabindex="@(RowsSelectable ? "0" : null)" @onkeydown="e => OnRowKeyDown(e, item)">
-                        @foreach (JiwaAutoQueryColumn<Model> column in VisibleColumns)
+                        @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
                         {
                             @DataCellRenderFragment(item, column.Id)
                         }

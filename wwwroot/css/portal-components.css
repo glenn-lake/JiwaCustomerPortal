@@ -116,7 +116,7 @@
         white-space: normal;
         vertical-align: bottom;
         min-width: 64px;
-        padding: 8px 12px;
+        padding: 8px 8px;
         border-bottom: 1px solid var(--colorNeutralStroke2);
         user-select: none;
     }
@@ -150,7 +150,7 @@
         .data-table th.text-center .th-button { justify-content: center; }
 
     .data-table td {
-        padding: 6px 12px;
+        padding: 6px 8px;
         border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
         vertical-align: middle;
     }
@@ -524,6 +524,13 @@
     font-weight: var(--fontWeightSemibold);
 }
 
+/* A short line under a section title, eg what the amounts below are in */
+.section-note {
+    margin: -6px 0 10px;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
 /* Content inside a FluentTab */
 .tab-panel {
     padding-top: 16px;
@@ -647,4 +654,10 @@ fluent-tablist {
 /* The content area takes focus from the skip link; no ring needed for that */
 #main-content:focus {
     outline: none;
+}
+
+/* Small currency flag beside a currency code in a table cell */
+.currency-flag {
+    vertical-align: -3px;
+    margin-right: 2px;
 }
