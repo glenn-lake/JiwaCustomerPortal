@@ -105,6 +105,26 @@ namespace JiwaCustomerPortal.Components.AutoQueryGrid
 
         private IEnumerable<JiwaAutoQueryColumn<Model>> VisibleColumns => Columns.Where(x => !x.IsHidden).OrderBy(x => x.DisplayOrder);
 
+        /// <summary>
+        /// Columns (by id) left out of the table when no row on the current page has a value in them (null, blank or zero), so
+        /// rarely used columns such as notes don't take space for nothing. The CSV export still has them.
+        /// </summary>
+        [Parameter]
+        public List<string>? HideWhenEmpty { get; set; }
+
+        // The columns drawn in the table: the visible ones, less any HideWhenEmpty column that is empty on this page.
+        private IEnumerable<JiwaAutoQueryColumn<Model>> ShownColumns => HideWhenEmpty is not { Count: > 0 } || Response?.Results is not { Count: > 0 } rows
+            ? VisibleColumns
+            : VisibleColumns.Where(column => !HideWhenEmpty.Contains(column.Id) || rows.Any(row => HasValue(PropertyValue(row, column.Id))));
+
+        private static bool HasValue(object? value) => value switch
+        {
+            null => false,
+            string text => !string.IsNullOrWhiteSpace(text),
+            decimal number => number != 0,
+            _ => true,
+        };
+
         public List<JiwaAutoQueryColumn<Model>> Columns { get; set; } = new List<JiwaAutoQueryColumn<Model>>();
         private ServiceStack.QueryResponse<Model> Response { get; set; }        
         public Model? SelectedItem { get; set; }

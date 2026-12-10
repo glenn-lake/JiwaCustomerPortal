@@ -38,22 +38,24 @@ else if (Debtor != null)
     </FluentStack>
 
     <h2 class="section-title">Transactions</h2>
+    <p class="section-note">Amounts in @(Config.LocalCurrency?.ShortName ?? "the local currency"), including tax.</p>
     <JiwaAPIAutoQueryGrid Model="v_Jiwa_Debtor_Transactions_List"
         QueryType="v_Jiwa_Debtor_Transactions_ListQuery"
         CaptionMaps=@(new Dictionary<string, string>
         {
-            ["InvRemitNo"] = "Invoice / Remit No.",
+            ["InvRemitNo"] = "Number",
             ["TranDate"] = "Date",
-            ["DueDate"] = "Due Date",
-            ["DebitAmountIncTax"] = "Debit" + CustomerListCells.LocalCurrencySuffix,
-            ["CreditAmountIncTax"] = "Credit" + CustomerListCells.LocalCurrencySuffix,
-            ["GSTAmount"] = "Tax" + CustomerListCells.LocalCurrencySuffix,
+            ["DueDate"] = "Due",
+            ["DebitAmountIncTax"] = "Debit",
+            ["CreditAmountIncTax"] = "Credit",
+            ["GSTAmount"] = "Tax",
             ["Ref"] = "Reference",
             ["CurrencyShortName"] = "Currency",
-            ["AllocatedAmount"] = "Paid" + CustomerListCells.LocalCurrencySuffix,
-            ["OutstandingAmount"] = "Owing" + CustomerListCells.LocalCurrencySuffix
+            ["AllocatedAmount"] = "Paid",
+            ["OutstandingAmount"] = "Owing"
         })
         HiddenColumns=@(new List<string>() { "SourceID", "DecimalPlaces", "CurrencyID", "DebitCredit" })
+        HideWhenEmpty=@(new List<string>() { "Ref", "Remark", "Note", "DebitAmountIncTax", "CreditAmountIncTax", "GSTAmount", "AllocatedAmount" })
         AutoQuery="@TransactionsAutoQuery"
         EmptyText="No transactions yet."
         ExportFileName="transactions"
