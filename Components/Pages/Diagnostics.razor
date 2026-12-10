@@ -1,125 +1,74 @@
-﻿@page "/Diagnostics"
+@page "/Diagnostics"
 @attribute [type: RenderModeInteractiveServer]
 @using JiwaCustomerPortal.Components.AutoQueryGrid
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
 @using ServiceStack;
-@inject ProtectedLocalStorage ProtectedLocalStore
+@inject ILogger<Diagnostics> Logger
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
 
-<PageTitle>Diagnostics</PageTitle>
+<BrandedTitle>Diagnostics</BrandedTitle>
 @if (APIRequestInProgress)
 {
     <Throbber></Throbber>
 }
 
+<PageHeader Title="Diagnostics" Subtitle="Versions and start-up information for the portal and the Jiwa API." />
+
 <StatusMessage Message="@statusMessage" />
 
-<div class="d-grid gap-3">
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title">Backend</h5>
-            <table class="table table-bordered table-striped small">
-                <thead>
-                    <tr>
-                        <th>Component</th>
-                        <th>Details</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Jiwa</td>
-                        <td>@Config.JiwaAPISystemInformation.JiwaVersion</td>
-                    </tr>
-                    <tr>
-                        <td>Jiwa REST API Plugin</td>
-                        <td>@Config.JiwaAPISystemInformation.JiwaRESTAPIPluginVersion</td>
-                    </tr>
-                    <tr>
-                        <td>Jiwa REST API Caching Provider</td>
-                        <td>@Config.JiwaAPISystemInformation.CacheProvider</td>
-                    </tr>
-                    <tr>
-                        <td>Jiwa Customer Portal Plugin</td>
-                        <td>@Config.CustomerWebPortalPluginVersion</td>
-                    </tr>
-                    <tr>
-                        <td>Operating System</td>
-                        <td>@Config.JiwaAPISystemInformation.OSVersion</td>
-                    </tr>
-                    <tr>
-                        <td>.NET</td>
-                        <td>@Config.JiwaAPISystemInformation.DotNETVersion</td>
-                    </tr>
-                    <tr>
-                        <td>ServiceStack.Server</td>
-                        <td>@Config.JiwaAPISystemInformation.ServiceStackVersion</td>
-                    </tr>
-                    <tr>
-                        <td>SQL Server</td>
-                        <td>@Config.JiwaAPISystemInformation.SQLVersion</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+<div class="diagnostics-summary">
+    <section class="surface">
+        <h2 class="section-title" style="margin-top: 0">Backend</h2>
+        <dl class="detail-list">
+            <dt>Jiwa</dt>
+            <dd>@Config.JiwaAPISystemInformation.JiwaVersion</dd>
+            <dt>Jiwa REST API plugin</dt>
+            <dd>@Config.JiwaAPISystemInformation.JiwaRESTAPIPluginVersion</dd>
+            <dt>Jiwa REST API caching provider</dt>
+            <dd>@Config.JiwaAPISystemInformation.CacheProvider</dd>
+            <dt>Jiwa Customer Portal plugin</dt>
+            <dd>@Config.CustomerWebPortalPluginVersion</dd>
+            <dt>Operating system</dt>
+            <dd>@Config.JiwaAPISystemInformation.OSVersion</dd>
+            <dt>.NET</dt>
+            <dd>@Config.JiwaAPISystemInformation.DotNETVersion</dd>
+            <dt>ServiceStack.Server</dt>
+            <dd>@Config.JiwaAPISystemInformation.ServiceStackVersion</dd>
+            <dt>SQL Server</dt>
+            <dd>@Config.JiwaAPISystemInformation.SQLVersion</dd>
+        </dl>
+    </section>
 
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title">Frontend</h5>
-            <table class="table table-bordered table-striped small">
-                <thead>
-                    <tr>
-                        <th>Component</th>
-                        <th>Details</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Operating System</td>
-                        <td>@System.Runtime.InteropServices.RuntimeInformation.OSDescription @System.Runtime.InteropServices.RuntimeInformation.OSArchitecture</td>
-                    </tr>
-                    <tr>
-                        <td>.NET</td>
-                        <td>@Config.GetTargetFrameworkName()</td>
-                    </tr>
-                    <tr>
-                        <td>ServiceStack.Client</td>
-                        <td>@Config.ServiceStackJsonAPIClientVersion</td>
-                    </tr>
-                    <tr>
-                        <td>Bootstrap</td>
-                        <td>@Config.BootStrapVersion</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title">Plugin Exceptions</h5>
-            <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Startup.Diagnostics.PluginException"
-                                  QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.PluginExceptionQuery"
-                                  AutoQuery="@PluginExceptionQuery"
-                                  NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                                  APIExceptionCallbackMethod="@APIException"></JiwaAPIAutoQueryGrid>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-body">
-            <h5 class="card-title">Startup Log</h5>
-            <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Startup.Diagnostics.StartupLogEntry"
-                                  QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.StartupLogEntryQuery"                                  
-                                  AutoQuery="@StartupLogEntryQuery"
-                                  NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
-                                  APIExceptionCallbackMethod="@APIException"
-                                  DataCellRenderFragmentCallbackMethod="@StartUpLogGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
-        </div>
-    </div>
+    <section class="surface">
+        <h2 class="section-title" style="margin-top: 0">Frontend</h2>
+        <dl class="detail-list">
+            <dt>Operating system</dt>
+            <dd>@System.Runtime.InteropServices.RuntimeInformation.OSDescription @System.Runtime.InteropServices.RuntimeInformation.OSArchitecture</dd>
+            <dt>.NET</dt>
+            <dd>@Config.GetTargetFrameworkName()</dd>
+            <dt>ServiceStack.Client</dt>
+            <dd>@Config.ServiceStackJsonAPIClientVersion</dd>
+            <dt>Fluent UI Blazor</dt>
+            <dd>@typeof(Microsoft.FluentUI.AspNetCore.Components.FluentButton).Assembly.GetName().Version</dd>
+        </dl>
+    </section>
 </div>
+
+<h2 class="section-title">Plugin exceptions</h2>
+<JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Startup.Diagnostics.PluginException"
+                      QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.PluginExceptionQuery"
+                      AutoQuery="@PluginExceptionQuery"
+                      NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
+                      APIExceptionCallbackMethod="@APIException"></JiwaAPIAutoQueryGrid>
+
+<h2 class="section-title">Start-up log</h2>
+<JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Startup.Diagnostics.StartupLogEntry"
+                      QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.StartupLogEntryQuery"
+                      AutoQuery="@StartupLogEntryQuery"
+                      NoAuthenticationTokenCallbackMethod="@NoAuthenticationToken"
+                      APIExceptionCallbackMethod="@APIException"
+                      DataCellRenderFragmentCallbackMethod="@StartUpLogGridDataCellRenderFragment"></JiwaAPIAutoQueryGrid>
 
 @code{
     // APIRequestInProgress cannot be simply set to true and restored to original state, due to race conditions arising from asynchronous
@@ -134,15 +83,15 @@
     {
         await base.OnInitializedAsync();
 
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+        if (!WebPortalUserSessionStateContainer.IsLoaded)
         {
             try
             {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                await WebPortalUserSessionStateContainer.LoadAsync();
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -184,7 +133,7 @@
         }
         else
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
         }
     }
 

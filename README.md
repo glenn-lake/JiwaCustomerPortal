@@ -12,7 +12,7 @@ A simple web portal which uses the Jiwa 8 REST API to provide basic account func
 
 Requires Jiwa 8.0.65 or later - the introduction of Quote Approve/Decline required some changes to the API and data structure which are used by the portal, so it will not work with versions of Jiwa prior to 8.0.65.
 
-The portal is built using ASP.NET 10 Server Side Blazor, ServiceStack Client 8.10 and Bootstrap 5.3.3
+The portal is built using ASP.NET 10 Server Side Blazor, ServiceStack Client 8.10 and Fluent UI Blazor 5.1
 
 # Functions
 
@@ -35,6 +35,31 @@ Any enabled Jiwa staff member can login, or any debtor contacts with a debtor co
 If authenticated as a debtor contact, only those debtor contacts with the debtor contact name tag "Customer Web Portal - Admin" are able edit or delete contact records.
 
 For Jiwa staff members, API route permissions will control what functions they are able to perform.
+
+## Branding
+
+The portal can be branded for your business from the `Branding` section of `appsettings.json`, without code changes:
+
+```json
+"Branding": {
+  "CompanyName": "Customer Portal",
+  "LogoUrl": "favicon.png",
+  "BrandColour": "#2563EB",
+  "WelcomeText": "View your account, orders, quotes and statements, and order products online.",
+  "SupportEmail": "",
+  "SupportPhone": ""
+}
+```
+
+| Setting | Purpose |
+| --- | --- |
+| `CompanyName` | Shown in the header, and appended to page titles (e.g. "Sign in · Acme Supplies"). |
+| `LogoUrl` | Header logo, shown 24px high. A path relative to `wwwroot` (e.g. `images/logo.png` - copy the file into `wwwroot/images`) or an absolute URL. |
+| `BrandColour` | Optional `#RGB` or `#RRGGBB` colour. When set, the Fluent UI brand palette (header bar, buttons, links, selection) is generated from it, in both light and dark themes. Leave empty to use the default Fluent palette. Invalid values are ignored. |
+| `WelcomeText` | Subtitle on the home page when nobody is signed in. |
+| `SupportEmail`, `SupportPhone` | Optional. When either is set, a "Need help? Contact ..." line is shown on the home page. |
+
+Settings are read at startup, so restart the portal (or the Windows service) after changing them. As with other settings, they can also be supplied as environment variables, e.g. `Branding__CompanyName`.
 
 ## Application integration sign-in
 
@@ -172,9 +197,8 @@ Grant the following REST API permissions to the Customer Web Portal User Group:
 | 35 | /SalesQuotes/Lines/CustomFields | GET |
 | 36 | /Sessions/Current | GET |
 | 37 | /SystemInfo | GET |
-| 38 | /DebtorCategory1Description | GET |
-| 39 | /SalesQuotes/{QuoteHistoryID}/Accept | POST |
-| 40 | /SalesQuotes/{QuoteHistoryID}/Decline | POST |
+| 38 | /SalesQuotes/{QuoteHistoryID}/Accept | POST |
+| 39 | /SalesQuotes/{QuoteHistoryID}/Decline | POST |
 
 If you are allowing staff members to login to the portal, the following permissions are also required for the Customer Web Portal User Group:
 | # | Route | Verb |

@@ -12,6 +12,8 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
 {
     public partial class SalesQuote : ICustomFieldPageHost
     {
+        [Inject] private ILogger<SalesQuote> Logger { get; set; } = default!;
+
         [Parameter]
         public string QuoteId { get; set; }
 
@@ -111,15 +113,15 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
         {
             await base.OnInitializedAsync();
 
-            if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+            if (!WebPortalUserSessionStateContainer.IsLoaded)
             {
                 try
                 {
-                    await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                    await WebPortalUserSessionStateContainer.LoadAsync();
                 }
                 catch (Exception ex)
                 {
-                    statusMessage = ex.Message;
+                    statusMessage = StatusMessage.TextFor(ex, Logger);
                     return;
                 }
             }
@@ -443,6 +445,10 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
         }
         #endregion
 
+        // A snapshot (history) as the customer sees it: "Version 2 – 20/10/2025".
+        private static string VersionLabel(JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history) =>
+            history.RecordDate is DateTime recorded ? $"Version {history.HistoryNo} – {recorded:d}" : $"Version {history.HistoryNo}";
+
         #region "Custom Fields Grids"
         public async Task SalesQuoteCustomFieldsGrid_CustomFieldChanged((JiwaFinancials.Jiwa.JiwaServiceModel.CustomFields.CustomField customField, Cell cell, ChangeEventArgs e) args)
         {
@@ -490,7 +496,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             else
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
         }
 
@@ -768,7 +774,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -799,7 +805,7 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -814,12 +820,12 @@ namespace JiwaCustomerPortal.Components.Pages.SalesQuote
     {
         private static readonly IReadOnlyDictionary<string, string> BadgeColors = new Dictionary<string, string>
         {
-            ["Awaiting Approval"] = "bg-warning bg-opacity-75",
-            ["Accepted"] = "bg-success",
-            ["Declined"] = "bg-danger",
-            ["Closed"] = "bg-secondary",
-            ["Accepted & Closed"] = "bg-success",
-            ["Declined & Closed"] = "bg-danger"
+            ["Awaiting Approval"] = "pill-warning",
+            ["Accepted"] = "pill-success",
+            ["Declined"] = "pill-danger",
+            ["Closed"] = "",
+            ["Accepted & Closed"] = "pill-success",
+            ["Declined & Closed"] = "pill-danger"
         };
 
         public static (string Text, string Color) GetBadge(bool isOpen, JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory.StatusTypes? opportunityStatus)

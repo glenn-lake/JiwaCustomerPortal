@@ -1,56 +1,33 @@
-﻿using Microsoft.JSInterop;
+using System.Globalization;
 
 namespace JiwaCustomerPortal
 {
+    // Formats dates the way the user expects. The format comes from the browser's preferred language (the Accept-Language
+    // header), so it is known on the server for statically rendered pages as well as interactive ones, without a JavaScript call.
     public class BrowserService
     {
-        private readonly IJSRuntime _js;
-
-        public BrowserService(IJSRuntime js)
+        public BrowserService(IHttpContextAccessor httpContextAccessor)
         {
-            _js = js;
-        }
+            string? acceptLanguage = httpContextAccessor.HttpContext?.Request.Headers.AcceptLanguage.ToString();
+            string? language = acceptLanguage?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()?.Split(';')[0];
 
-        public async Task<bool> IsDarkMode()
-        {
-            return await _js.InvokeAsync<bool>("IsDarkMode");
-        }
-
-        public async Task<string> BootstrapVersion()
-        {
-            return await _js.InvokeAsync<string>("BootstrapVersion");
-        }
-
-        // Function to return a date in the users locale format
-        public async Task<string> DateToLocaleString(DateTime date)
-        {
-            return await _js.InvokeAsync<string>("DateToLocaleString", new object[] { date.Year, date.Month, date.Day });
-        }
-
-        public async Task GetUserLocalDateFormat()
-        {
-            try
+            if (!string.IsNullOrEmpty(language))
             {
-                // we just ask javascript to convert an unambiguous date to a string, and we use either US or rest of the world date format based on 
-                // whether the day is the first part of the string or not
-                string userdate = await DateToLocaleString(new DateTime(2024, 12, 30));
-
-                if (userdate.StartsWith("30") || userdate.StartsWith("31"))
+                try
                 {
-                    DateFormat = "dd/MM/yyyy";
+                    CultureInfo culture = CultureInfo.GetCultureInfo(language);
+                    // Day/month order from the user's culture, always with a four-digit year so dates are never ambiguous.
+                    DateFormat = culture.DateTimeFormat.ShortDatePattern.StartsWith("M", StringComparison.OrdinalIgnoreCase) ? "MM/dd/yyyy"
+                        : culture.DateTimeFormat.ShortDatePattern.StartsWith("y", StringComparison.OrdinalIgnoreCase) ? "yyyy-MM-dd"
+                        : "dd/MM/yyyy";
                 }
-                else
+                catch (CultureNotFoundException)
                 {
-                    DateFormat = "MM/dd/yyyy";
+                    // Keep the default.
                 }
             }
-            catch (Exception)
-            {
-                // We don't care if this had an issue - we already have the default set and we were just trying to be super nice in displaying dates in
-                // the users date format, but we don't care.
-            }
         }
 
-        public string DateFormat { get; set; } = "dd/MM/yyyy";
+        public string DateFormat { get; } = "dd/MM/yyyy";
     }
 }

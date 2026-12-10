@@ -1,33 +1,28 @@
 ﻿@attribute [type: RenderModeInteractiveServer]
 @page "/SalesOrderPDF/{InvoiceHistoryId}"
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
+@inject ILogger<SalesOrderPDF> Logger
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject NavigationManager NavigationManager
 
-<PageTitle>Sales Order</PageTitle>
+<PageTitle>Sales order</PageTitle>
+
+<PageHeader Title="Sales order" Subtitle="Printable copy of the selected snapshot" />
+
 <StatusMessage Message="@statusMessage" />
+
 @if (PDFresponse == null)
 {
-    <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
+    if (statusMessage == null)
+    {
+        <FluentStack HorizontalGap="8" VerticalAlignment="VerticalAlignment.Center">
+            <FluentSpinner Size="SpinnerSize.Small" />
+            <span class="text-muted">Loading the document…</span>
+        </FluentStack>
+    }
 }
 else
 {
-    <iframe src="@PDFURL" style="
-            position: fixed;
-            top: 0px;
-            bottom: 0px;
-            right: 0px;
-            width: 100%;
-            border: none;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            z-index: 999999;
-            height: 100%;">
-        </iframe>
+    <iframe src="@PDFURL" title="Sales order PDF" style="width: 100%; height: calc(100dvh - 200px); border: 1px solid var(--colorNeutralStroke2); border-radius: 8px; background: var(--colorNeutralBackground1);"></iframe>
 }
 
 @code {
@@ -46,15 +41,15 @@ else
     {        
         await base.OnInitializedAsync();
 
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+        if (!WebPortalUserSessionStateContainer.IsLoaded)
         {
             try
             {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                await WebPortalUserSessionStateContainer.LoadAsync();
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -79,19 +74,19 @@ else
             if (webServiceException.StatusCode == 401)
             {
                 // We are either not authenticated, or our token we have expired, go log on - but first clear any token in browser storage as it's no good no more.
-                await ProtectedLocalStore.DeleteAsync("JiwaCustomerWebPortalAuthUserSession");
+                WebPortalUserSessionStateContainer.SetWebPortalUserSession(null);
                 NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
                 return;
             }
             else
             {
-                statusMessage = webServiceException.Message;
+                statusMessage = webServiceException.ErrorMessage;
                 return;
             }
         }        
         catch (Exception ex)
         {
-            statusMessage = ex.Message;
+            statusMessage = StatusMessage.TextFor(ex, Logger);
             return;
         }        
     }

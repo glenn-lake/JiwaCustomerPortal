@@ -9,184 +9,145 @@
     it is convenient to display those using this JiwaAPIAutoQueryGrid component.
 *@ 
 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web;
 @using Microsoft.JSInterop;
 
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject NavigationManager NavigationManager
 @inject BrowserService BrowserService
+@implements IDisposable
 
-@if (APIRequestInProgress)
-{
-    <Throbber></Throbber>
-}
+@*
+    Loading states: the first load shows skeleton rows inside the table; later loads (paging, sorting, filtering, searching) keep the
+    current rows visible, dim them and show a thin progress bar above the table. The full-screen Throbber is no longer used here because
+    it blocked typing in the search box and every page/filter change flashed an overlay; ExecuteAutoQuery cancels any in-flight request,
+    so overlapping clicks are already safe.
+*@
 
 @if (ShowFilterDialogColumn != null)
 {
-    
+
     <AutoQueryGridFilterColumn Model="Model" Column="ShowFilterDialogColumn" OnClose="@FilterClosed" />
 }
 
-@if (ShowPageNavigationHeader)
+@if (HasSearch)
 {
-    <p class="small">Page @CurrentPageDisplayNumber() of @(PageCount() + 1), Showing Results @FirstRecordNumber() to @LastRecordNumber() of @RecordCount()</p>
+    <div class="grid-toolbar">
+        <FluentTextInput Class="grid-search" Value="@SearchText" ValueChanged="@((string? value) => OnSearchTextChanged(value))"
+                         Immediate="true" ImmediateDelay="300" Placeholder="@SearchPlaceholder" AriaLabel="@SearchPlaceholder" Width="100%">
+            <StartTemplate><FluentIcon Value="@(new Icons.Regular.Size16.Search())" /></StartTemplate>
+        </FluentTextInput>
+    </div>
 }
-<div class="table-responsive">
-    <table class="table table-bordered table-striped small">
+
+@if (ShowPageNavigationHeader || HasExport)
+{
+    <div class="grid-summary-row">
+        @if (ShowPageNavigationHeader)
+        {
+            @if (Response != null && RecordCount() > 0)
+            {
+                <p class="grid-summary">Showing @FirstRecordNumber()–@LastRecordNumber() of @RecordCount()</p>
+            }
+            else
+            {
+                <p class="grid-summary">&nbsp;</p>
+            }
+        }
+        @if (HasExport)
+        {
+            @if (!string.IsNullOrEmpty(ExportMessage))
+            {
+                <span class="grid-export-message" role="status">@ExportMessage</span>
+            }
+            <FluentButton Class="grid-export" Appearance="ButtonAppearance.Subtle" Size="ButtonSize.Small" IconStart="@(new Icons.Regular.Size20.ArrowDownload())"
+                          Title="Download the matching rows as a CSV file" Loading="@ExportInProgress"
+                          Disabled="@(ExportInProgress || Response == null || RecordCount() == 0)" OnClick="ExportCsvAsync">Export</FluentButton>
+        }
+    </div>
+}
+
+<div class="grid-progress" aria-hidden="true">
+    @if (APIRequestInProgress && Response != null)
+    {
+        <FluentProgressBar Width="100%" />
+    }
+</div>
+<div class="data-table-wrap @(APIRequestInProgress && Response != null ? "is-busy" : null)" aria-busy="@(APIRequestInProgress ? "true" : "false")">
+    <table class="data-table data-table-cards has-header-chips" @ref="TableElement">
         <thead>
             <tr>
-                @foreach (JiwaAutoQueryColumn<Model> column in Columns.Where(x => !x.IsHidden).OrderBy(x => x.DisplayOrder))
-                {                                
-                    @HeaderCellRenderFragment(column)                
+                @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
+                {
+                    @HeaderCellRenderFragment(column)
                 }
                 @if (AddSelectButtonColumn)
-                {                
-                    <th>Select</th>                
+                {
+                    <th data-caption="">Select</th>
                 }
             </tr>
         </thead>
         <tbody>
-            @if (Response != null)
+            @if (Response == null && APIRequestInProgress)
             {
-                @foreach (Model item in Response.Results)
+                @for (int skeletonRow = 0; skeletonRow < SkeletonRowCount; skeletonRow++)
                 {
-                    <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)">
-                        @foreach (JiwaAutoQueryColumn<Model> column in Columns.Where(x => !x.IsHidden).OrderBy(x => x.DisplayOrder))
+                    <tr class="skeleton-row" aria-hidden="true">
+                        @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
                         {
-                            @DataCellRenderFragment(item, column.Id)                        
+                            <td data-label="@column.Caption"><FluentSkeleton Shimmer="true" Height="14px" Width="@SkeletonWidth(skeletonRow, column.DisplayOrder)" /></td>
                         }
                         @if (AddSelectButtonColumn)
                         {
-                            <td><button @onclick="(() => OnSelectItem(item))" type="button" IsToggle="true" class="btn btn-secondary">Select</button></td>
-                        }                        
+                            <td data-label=""><FluentSkeleton Shimmer="true" Height="24px" Width="56px" /></td>
+                        }
                     </tr>
                 }
             }
-        </tbody>    
+            else if (Response?.Results != null && Response.Results.Count == 0)
+            {
+                <tr class="grid-empty-row">
+                    <td class="grid-empty-cell" data-label="" colspan="@(ShownColumns.Count() + (AddSelectButtonColumn ? 1 : 0))">
+                        <div class="grid-empty" role="status">
+                            <FluentIcon Value="@(new Icons.Regular.Size32.DocumentSearch())" Color="Color.Disabled" />
+                            <p>@EmptyStateMessage()</p>
+                        </div>
+                    </td>
+                </tr>
+            }
+            else if (Response?.Results != null)
+            {
+                @foreach (Model item in Response.Results)
+                {
+                    <tr class="@RowClass(item)" @onclick="() => OnRowClick(item)" tabindex="@(RowsSelectable ? "0" : null)" @onkeydown="e => OnRowKeyDown(e, item)">
+                        @foreach (JiwaAutoQueryColumn<Model> column in ShownColumns)
+                        {
+                            @DataCellRenderFragment(item, column.Id)
+                        }
+                        @if (AddSelectButtonColumn)
+                        {
+                            <td data-label=""><FluentButton Size="ButtonSize.Small" OnClick="(() => OnSelectItem(item))">Select</FluentButton></td>
+                        }
+                    </tr>
+                }
+            }
+        </tbody>
     </table>
 </div>
 
-@if (ShowPageNavigation)
+@if (ShowPageNavigation && PageCount() > 0)
 {
-    int currentPageIndex = CurrentPageNumber();
-    int currentPageDisplayNumber = currentPageIndex + 1;
     int pageCount = PageCount();
-
-    if (CompactNavigationButtons)
-    {
-        // for cases where there may be limited space, CompactNavigationButtons can be used and we display only the << < PageNo. > >> buttons
-        @if (pageCount > 0)
+    <nav class="pager" aria-label="Pages">
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowPrevious())" Title="First page" aria-label="First page" Disabled="@TakePreviousDisbled()" OnClick="@(() => OnPageBlockClick(0))" />
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronLeft())" Title="Previous page" aria-label="Previous page" Disabled="@TakePreviousDisbled()" OnClick="OnTakePreviousClick" />
+        <span class="pager-status">Page @CurrentPageDisplayNumber() of @(pageCount + 1)</span>
+        <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ChevronRight())" Title="Next page" aria-label="Next page" Disabled="@TakeNextDisbled()" OnClick="OnTakeNextClick" />
+        @if (!CompactNavigationButtons)
         {
-            <button @onclick="(() => OnPageBlockClick(0))" disabled="@TakePreviousDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&lt;&lt;</button>
-            <button @onclick="OnTakePreviousClick" disabled="@TakePreviousDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&lt;</button>
-            <button @onclick="OnTakeNextClick" disabled="@TakeNextDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&gt;</button>
-            <button @onclick="(() => OnPageBlockClick(pageCount))" disabled="@TakeNextDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&gt;&gt;</button>
+            <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.ArrowNext())" Title="Last page" aria-label="Last page" Disabled="@TakeNextDisbled()" OnClick="@(() => OnPageBlockClick(pageCount))" />
         }
-    }
-    else
-    {        
-        @if (pageCount > 0)
-        {
-            <button @onclick="OnTakePreviousClick" disabled="@TakePreviousDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&lt;</button>
-        }
-
-        if (pageCount > 7)
-        {
-            if (currentPageIndex > 4)
-            {
-                if (currentPageIndex > pageCount - 5)
-                {
-                    // We're at the end - we display the first page number, elipses and the last 5 page numbers
-                    <button @onclick="(() => OnPageBlockClick(0))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(1) me-1"> 1</button>
-                    <button disabled class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1"> ... </button>
-
-                    // We need a declare a SEPARATE variable for each button index because the value passed to the lambdas PageBlockClick and PageButtonStyle will not be
-                    // what you expect if you just use the same variable, incrementing along.
-                    // Yay for the web!
-
-                    int pageIndexMinusFour = pageCount - 4;
-                    currentPageDisplayNumber = pageCount - 3;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexMinusFour))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexMinusFour) me-1"> @currentPageDisplayNumber</button>
-
-                    int pageIndexMinusThree = pageCount - 3;
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexMinusThree))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexMinusThree) me-1"> @currentPageDisplayNumber</button>
-
-                    int pageIndexMinusTwo = pageCount - 2;
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexMinusTwo))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexMinusTwo) me-1"> @currentPageDisplayNumber</button>
-
-                    int pageIndexMinusOne = pageCount - 1;
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexMinusOne))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexMinusOne) me-1"> @currentPageDisplayNumber</button>
-
-                    int pageIndex = pageCount;
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(pageIndex))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndex) me-1"> @currentPageDisplayNumber</button>
-                }
-                else
-                {
-                    // display first page number, elipses, the 3 middle pages (prior to current, current, next) and then elipses and last page number
-                    <button @onclick="(() => OnPageBlockClick(0))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(1) me-1"> 1</button>
-                    <button disabled class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1"> ... </button>
-                    int pageIndexMinusOne = currentPageIndex - 1;
-                    currentPageDisplayNumber--;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexMinusOne))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexMinusOne) me-1"> @currentPageDisplayNumber</button>
-
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(currentPageIndex))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(currentPageIndex) me-1"> @currentPageDisplayNumber</button>
-
-                    int pageIndexPlusOne = currentPageIndex + 1;
-                    currentPageDisplayNumber++;
-                    <button @onclick="(() => OnPageBlockClick(pageIndexPlusOne))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageIndexPlusOne) me-1"> @currentPageDisplayNumber</button>
-
-                    <button disabled class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1"> ... </button>
-
-                    <button @onclick="(() => OnPageBlockClick(pageCount))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(@pageCount) me-1"> @PageDisplayCount()</button>
-                }
-            }
-            else
-            {
-                // current page is within the first 5, display them and then elipses and last page number
-                @if (pageCount > 5)
-                {
-                    <button @onclick="(() => OnPageBlockClick(0))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(0) me-1"> 1</button>
-                    <button @onclick="(() => OnPageBlockClick(1))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(1) me-1"> 2</button>
-                    <button @onclick="(() => OnPageBlockClick(2))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(2) me-1"> 3</button>
-                    <button @onclick="(() => OnPageBlockClick(3))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(3) me-1"> 4</button>
-                    <button @onclick="(() => OnPageBlockClick(4))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(4) me-1"> 5</button>
-                    <button disabled class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1"> ... </button>
-                    <button @onclick="(() => OnPageBlockClick(pageCount))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(@pageCount) me-1"> @PageDisplayCount()</button>
-                }
-                else
-                {
-                    // Less than or equal to 5 pages, just display all pages
-                    for (int i = 0; i < pageCount; i++)
-                    {
-                        int pageNum = i;
-                        int pageDisplayNum = pageNum + 1;
-                        <button @onclick="(() => OnPageBlockClick(pageNum))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageNum) me-1"> @pageDisplayNum</button>
-                    }
-                }
-            }
-        }
-        else
-        {
-            // just display all the page numbers 
-            for (int i = 1; i <= pageCount + 1; i++)
-            {
-                int pageNumber = i;
-                <button @onclick="(() => OnPageBlockClick(pageNumber - 1))" class="JiwaAPIAutoQueryGridNavButton @PageButtonStyle(pageNumber - 1) me-1"> @pageNumber</button>
-            }
-        }
-
-        @if (pageCount > 0)
-        {
-            <button @onclick="OnTakeNextClick" disabled="@TakeNextDisbled()" class="JiwaAPIAutoQueryGridNavButton btn btn-secondary me-1">&gt;</button>
-        }
-    }
+    </nav>
 }
 
 @code 
@@ -228,34 +189,17 @@
 
             if (headerCellRenderFragment == null)
             {
-                Type dataType = column.ColumnDataType;
-                if (dataType.IsGenericType && dataType.GetGenericTypeDefinition() == typeof(Nullable<>))
-                {
-                    dataType = Nullable.GetUnderlyingType(dataType);
-                }
+                Type dataType = Nullable.GetUnderlyingType(column.ColumnDataType) ?? column.ColumnDataType;
+                string alignment = dataType == typeof(decimal) || dataType == typeof(int) || dataType == typeof(DateTime) ? "text-end"
+                                 : dataType == typeof(string) ? "text-start"
+                                 : dataType == typeof(bool) ? "text-center"
+                                 : "";
 
-                switch (dataType)
-                {
-                    case Type _ when dataType == typeof(Decimal):
-                        headerCellRenderFragment = @<th class="text-end" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(int):
-                        headerCellRenderFragment = @<th class="text-end" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(DateTime):
-                        headerCellRenderFragment = @<th class="text-end" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(string):
-                        headerCellRenderFragment = @<th class="text-start" @onclick ="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                    case Type _ when dataType == typeof(bool):
-                        headerCellRenderFragment = @<th class="text-center" @onclick="(() => OnColumnHeaderClick(column))">@column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-
-                    default:
-                        headerCellRenderFragment = @<th @onclick="(() => OnColumnHeaderClick(column))"> @column.Caption @HeaderCellIconsRenderFragment(column)</th>;
-                        break;
-                }
+                // The header opens the sort and filter dialog, so it holds a real button for keyboard and screen reader users;
+                // aria-sort on the th announces the current sort.
+                headerCellRenderFragment = @<th class="@alignment sortable" data-caption="@column.Caption" aria-sort="@AriaSort(column)" scope="col">
+                    <button type="button" class="th-button" @onclick="(() => OnColumnHeaderClick(column))" aria-haspopup="dialog" title="Sort or filter by @column.Caption">@column.Caption @HeaderCellIconsRenderFragment(column)</button>
+                </th>;
             }
         }
 
@@ -277,7 +221,7 @@
         }
         else
         {
-            return @<td>@PropertyValue(item, columnId) </td>;            
+            return @<td data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;            
         }
 
         if (dataCellRenderFragment == null)
@@ -294,35 +238,33 @@
                 switch (dataType)
                 {
                     case Type _ when dataType == typeof(Decimal):
-                        dataCellRenderFragment =@<td class="text-end">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(int):
-                        dataCellRenderFragment =@<td class="text-end">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(DateTime):
                         DateTime dateValue = PropertyValue<DateTime>(item, columnId);
-                        dataCellRenderFragment =@<td class="text-end">@dateValue.Date.ToString(@BrowserService.DateFormat)</td>;
+                        dataCellRenderFragment =@<td class="text-end" data-label="@CaptionFor(columnId)">@dateValue.Date.ToString(@BrowserService.DateFormat)</td>;
                         break;
                     case Type _ when dataType == typeof(string):
-                        dataCellRenderFragment = @<td class="text-start">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment = @<td class="text-start" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                     case Type _ when dataType == typeof(bool):
                         if (PropertyValue<bool>(item, columnId))
                         {
-                            dataCellRenderFragment =@<td class="text-center">
-                                        <svg fill = "#000000" width = "20px" height = "20px" viewBox = "0 -1.5 27 27" xmlns = "http://www.w3.org/2000/svg"><path d = "m24 24h-24v-24h18.4v2.4h-16v19.2h20v-8.8h2.4v11.2zm-19.52-12.42 1.807-1.807 5.422 5.422 13.68-13.68 1.811 1.803-15.491 15.491z" /></svg>
+                            dataCellRenderFragment =@<td class="text-center" data-label="@CaptionFor(columnId)"><FluentIcon Value="@(new Icons.Regular.Size20.Checkmark())" Color="Color.Success" Title="Yes" />
                                     </td>;
                         }
                         else
                         {
-                            dataCellRenderFragment =@<td class="text-center">
-                                        <svg fill = "#000000" width = "20px" height = "20px" viewBox = "0 -0.5 25 25" xmlns = "http://www.w3.org/2000/svg"><path d = "m24 24h-24v-24h24.8v24zm-1.6-2.4v-19.2h-20v19.2z" /></svg>
+                            dataCellRenderFragment =@<td class="text-center" data-label="@CaptionFor(columnId)"><span class="visually-hidden">No</span>
                                     </td>;
                         }
                         break;
 
                     default:
-                        dataCellRenderFragment =@<td class="text-start">@PropertyValue(item, columnId) </td>;
+                        dataCellRenderFragment =@<td class="text-start" data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;
                         break;
                 }
             }
@@ -330,7 +272,7 @@
 
         if (dataCellRenderFragment == null)
         {
-            dataCellRenderFragment = @<td>@PropertyValue(item, columnId) </td>;            
+            dataCellRenderFragment = @<td data-label="@CaptionFor(columnId)">@PropertyValue(item, columnId) </td>;            
         }
 
         return dataCellRenderFragment;

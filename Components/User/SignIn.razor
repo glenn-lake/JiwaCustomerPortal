@@ -1,4 +1,4 @@
-﻿@page "/User/SignIn"
+@page "/User/SignIn"
 @attribute [type: RenderModeInteractiveServer]
 @using System.ComponentModel.DataAnnotations
 @using ServiceStack;
@@ -7,148 +7,100 @@
 @inject ILogger<SignIn> Logger
 @inject NavigationManager NavigationManager
 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject JiwaCustomerPortal.Services.StaffLoginAccess StaffLoginAccess
+@inject JiwaCustomerPortal.Services.PortalSignInTicketProtector SignInTicketProtector
+@inject IJSRuntime JS
 
-<PageTitle>Sign in</PageTitle>
+<BrandedTitle>Sign in</BrandedTitle>
 
-<h1>Sign in</h1>
-<div class="row">
-    <div class="col-md-4">
-        @if (APIRequestInProgress)
-        {
-            <Throbber></Throbber>
-        }
-        <section>            
-            
-            @if (!Config.AllowCustomerLogin && !StaffLoginAccess.IsAllowed)
+<div class="auth-page">
+    <PageHeader Title="Sign in" Subtitle="@(SignInAsStaffMember ? "Use your Jiwa staff username and password." : "Use the email address and password for your customer account.")" />
+
+    @if (APIRequestInProgress)
+    {
+        <Throbber></Throbber>
+    }
+
+    @if (!Config.AllowCustomerLogin && !StaffLoginAccess.IsAllowed)
+    {
+        <StatusMessage Message="No sign-in methods are available from your IP address. Please contact your administrator." />
+    }
+
+    <StatusMessage Message="@errorMessage" />
+
+    @if (Config.AllowCustomerLogin || StaffLoginAccess.IsAllowed)
+    {
+        <div class="surface">
+            @if (StaffLoginAccess.IsAllowed && Config.AllowCustomerLogin)
             {
-                <StatusMessage Message="No sign-in methods are available from your IP address. Please contact your administrator." />
+                <div style="margin-bottom: 16px">
+                    <FluentSwitch @bind-Value="SignInAsStaffMember" Label="Sign in as staff member" />
+                </div>
+            }
+            else
+            {
+                if (Config.AllowCustomerLogin)
+                {
+                    SignInAsStaffMember = false;
+                }
+                else if (StaffLoginAccess.IsAllowed)
+                {
+                    SignInAsStaffMember = true;
+                }
             }
 
-            <StatusMessage Message="@errorMessage" />
-
-            @if (Config.AllowCustomerLogin || StaffLoginAccess.IsAllowed)
+            @if (!SignInAsStaffMember)
             {
-                @if (StaffLoginAccess.IsAllowed && Config.AllowCustomerLogin)
+                @if (hasMultipleUserIdentitiesWithEmailAddress)
                 {
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="signInAsStaffMember" @bind="SignInAsStaffMember">
-                        <label class="form-check-label" for="signInAsStaffMember">Sign in as staff member</label>
+                    <h2 class="section-title" style="margin-top: 0">Choose your account</h2>
+                    <div style="margin-bottom: 16px">
+                    <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultiple"
+                    QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultipleQuery"
+                    AutoQuery="@DebtorContactNameMultipleAutoQuery"
+                    ShowPageNavigationHeader="false"
+                    HiddenColumns=@(new List<String> {"RecID"})
+                    CaptionMaps=@(new Dictionary<string, string> { ["Name"] = "Company", ["FirstName"] = "First name"} )
+                    AddSelectButtonColumn="true"
+                    ItemSelectedCallbackMethod="@ItemSelected"
+                    AuthType="AuthTypes.JiwaAPIKey"
+                    APIExceptionCallbackMethod="@APIException">
+                    </JiwaAPIAutoQueryGrid>
                     </div>
                 }
-                else
-                {
-                    if (Config.AllowCustomerLogin)
-                    {
-                        SignInAsStaffMember = false;
-                    }
-                    else if (StaffLoginAccess.IsAllowed)
-                    {
-                        SignInAsStaffMember = true;
-                    }
-                }
 
-                @if (!SignInAsStaffMember)
-                {
-                    @if (hasMultipleUserIdentitiesWithEmailAddress)
-                    {
-                        <JiwaAPIAutoQueryGrid Model="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultiple"
-                        QueryType="JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultipleQuery" 
-                        AutoQuery="@DebtorContactNameMultipleAutoQuery"
-                        ShowPageNavigationHeader="false"
-                        HiddenColumns=@(new List<String> {"RecID"})
-                        CaptionMaps=@(new Dictionary<string, string> { ["Name"] = "Company", ["FirstName"] = "First Name"} )
-                        AddSelectButtonColumn="true"
-                        ItemSelectedCallbackMethod="@ItemSelected"
-                        AuthType="AuthTypes.JiwaAPIKey"
-                        APIExceptionCallbackMethod="@APIException">
-                        </JiwaAPIAutoQueryGrid>
-                    }
-
-                    <EditForm Model="Input" method="post" OnValidSubmit="SignInUser" FormName="signin">
-                        <DataAnnotationsValidator />                
-                        <hr /> 
-                        <h2>Customer Sign in</h2>
-                        <ValidationSummary class="text-danger" role="alert" />
-                        <div class="form-floating mb-3">
-                            <InputText @bind-Value="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                            <label for="email" class="form-label">Email</label>
-                            <ValidationMessage For="() => Input.Email" class="text-danger" />
-                        </div>
-                        <div class="form-floating mb-3">
-                            <InputText type="password" @bind-Value="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
-                            <label for="password" class="form-label">Password</label>
-                            <ValidationMessage For="() => Input.Password" class="text-danger" />
-                        </div>
-                        <div class="checkbox mb-3">
-                            <label class="form-label">
-                                <InputCheckbox @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input" />
-                                Remember me
-                            </label>
-                        </div>
-                        <div>
-                            <button type="submit" class="w-100 btn btn-lg btn-primary">Sign in</button>
-                        </div>
-                        <div>
-                            <p>
-                                @if(SignInAsStaffMember)
-                                {
-                                    <a href="User/ForgotPassword/Staff">Forgot your password?</a>
-                                }
-                                else
-                                {
-                                    <a href="User/ForgotPassword/User">Forgot your password?</a>
-                                }                                
-                            </p>                    
-                        </div>
-                    </EditForm>
-                }
-                else
-                {
-                    <EditForm Model="StaffInput" method="post" OnValidSubmit="SignInUser" FormName="signin">
-                        <DataAnnotationsValidator />            
-                        <hr />
-                        <h2>Staff Sign in</h2>
-                        <ValidationSummary class="text-danger" role="alert" />
-                        <div class="form-floating mb-3">
-                            <InputText @bind-Value="StaffInput.Username" class="form-control" autocomplete="username" aria-required="true" placeholder="yourusername" />
-                            <label for="username" class="form-label">Username</label>
-                            <ValidationMessage For="() => StaffInput.Username" class="text-danger" />
-                        </div>
-                        <div class="form-floating mb-3">
-                            <InputText type="password" @bind-Value="StaffInput.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="password" />
-                            <label for="password" class="form-label">Password</label>
-                            <ValidationMessage For="() => StaffInput.Password" class="text-danger" />
-                        </div>
-                        <div class="checkbox mb-3">
-                            <label class="form-label">
-                                <InputCheckbox @bind-Value="Input.RememberMe" class="darker-border-checkbox form-check-input" />
-                                Remember me
-                            </label>
-                        </div>
-                        <div>
-                            <button type="submit" class="w-100 btn btn-lg btn-primary">Sign in</button>
-                        </div>
-                        <div>
-                            <p>
-                                @if (SignInAsStaffMember)
-                                {
-                                    <a href="User/ForgotPassword/Staff">Forgot your password?</a>
-                                }
-                                else
-                                {
-                                    <a href="User/ForgotPassword/User">Forgot your password?</a>
-                                }                                
-                            </p>
-                        </div>
-                    </EditForm>
-                }
+                <EditForm Model="Input" method="post" OnValidSubmit="SignInUser" FormName="signin">
+                    <DataAnnotationsValidator />
+                    @* Fluent inputs show their own field validation messages, so no separate ValidationMessage is needed. *@
+                    <div class="form-grid">
+                        <FluentTextInput Id="signin-email" @bind-Value="Input.Email" Label="Email" TextInputType="TextInputType.Email" AutoComplete="username" Placeholder="name@example.com" Required="true" />
+                        <FluentTextInput Id="signin-password" @bind-Value="Input.Password" Label="Password" TextInputType="TextInputType.Password" AutoComplete="current-password" Required="true" />
+                        <FluentCheckbox @bind-Value="Input.RememberMe" Label="Remember me" />
+                    </div>
+                    <FluentButton Class="full-width" Appearance="ButtonAppearance.Primary" Type="ButtonType.Submit" Loading="@APIRequestInProgress">Sign in</FluentButton>
+                    <div class="form-actions">
+                        <FluentLink Href="/User/ForgotPassword/User">Forgot your password?</FluentLink>
+                    </div>
+                </EditForm>
             }
-        </section>
-    </div>
+            else
+            {
+                <EditForm Model="StaffInput" method="post" OnValidSubmit="SignInUser" FormName="signin">
+                    <DataAnnotationsValidator />
+                    <div class="form-grid">
+                        <FluentTextInput Id="signin-username" @bind-Value="StaffInput.Username" Label="Username" AutoComplete="username" Required="true" />
+                        <FluentTextInput Id="signin-staff-password" @bind-Value="StaffInput.Password" Label="Password" TextInputType="TextInputType.Password" AutoComplete="current-password" Required="true" />
+                        <FluentCheckbox @bind-Value="StaffInput.RememberMe" Label="Remember me" />
+                    </div>
+                    <FluentButton Class="full-width" Appearance="ButtonAppearance.Primary" Type="ButtonType.Submit" Loading="@APIRequestInProgress">Sign in</FluentButton>
+                    <div class="form-actions">
+                        <FluentLink Href="/User/ForgotPassword/Staff">Forgot your password?</FluentLink>
+                    </div>
+                </EditForm>
+            }
+        </div>
+    }
 </div>
 
 @code {
@@ -234,7 +186,7 @@
         }
         else
         {
-            authRequest = new ServiceStack.Authenticate() { UserName = StaffInput.Username, Password = StaffInput.Password, provider = "credentials", RememberMe = Input.RememberMe };
+            authRequest = new ServiceStack.Authenticate() { UserName = StaffInput.Username, Password = StaffInput.Password, provider = "credentials", RememberMe = StaffInput.RememberMe };
         }
 
         ServiceStack.AuthenticateResponse? authResponse = null;
@@ -288,7 +240,7 @@
             }
             else
             {
-                errorMessage = ex.Message;
+                errorMessage = StatusMessage.TextFor(ex, Logger);
                 return;
             }
         }
@@ -323,39 +275,32 @@
                 if (debtorContactNameCustomerWebPortalRoleGETResponse.Roles == null || (!debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("User") && !debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("Admin")))
                 {
                     // no web portal role has been assigned to this debtor contact name; they are not allowed to sign in.
-                    throw new Exception("User does not have permission to sign in using the Customer Web Portal. Add the tag 'Customer Web Portal - User' or 'Customer Web Portal - Admin' to the debtor contact name");
+                    throw new UnauthorizedAccessException("User does not have permission to sign in using the Customer Web Portal. Add the tag 'Customer Web Portal - User' or 'Customer Web Portal - Admin' to the debtor contact name");
                 }
 
                 webPortalUserSession.IsAdminRole = debtorContactNameCustomerWebPortalRoleGETResponse.Roles.Contains("Admin");
 
-                //Get debtor category 1 for this contact
-                webPortalUserSession.DebtorCategory1Description =  await JiwaAPI.GetAsync(new DebtorCategory1DescriptionGETRequest(), jiwaAPISessionId: jiwaAuthUserSession.Id);
             }            
 
-            await ProtectedLocalStore.SetAsync("JiwaCustomerWebPortalAuthUserSession", webPortalUserSession);                   
-            WebPortalUserSessionStateContainer.SetWebPortalUserSession(webPortalUserSession);
+            // Hand the verified session to the server in a single-use ticket; /account/signin-complete writes the
+            // authentication cookie and redirects back to ReturnUrl.
+            bool rememberMe = SignInAsStaffMember ? StaffInput.RememberMe : Input.RememberMe;
+            string ticket = SignInTicketProtector.Protect(JiwaCustomerPortal.Services.PortalAuthentication.Normalise(webPortalUserSession), rememberMe, ReturnUrl);
             selectedContact = null;
             hasMultipleUserIdentitiesWithEmailAddress = false;
+
+            IJSObjectReference module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/portalAuthentication.js");
+            await module.InvokeVoidAsync("completeSignIn", ticket);
         }
         catch (Exception ex)
         {
-            errorMessage = ex.Message;
+            errorMessage = ex is UnauthorizedAccessException ? ex.Message : StatusMessage.TextFor(ex, Logger);
             return;
         }
         finally
         {
             APIRequestInProgressCount--;
         }
-
-        // We want to redirect to where this came from, if we were redirected to here from somewhere else
-        if (ReturnUrl != null)
-        {
-            NavigationManager.NavigateTo(ReturnUrl);
-        }
-        else
-        {
-            NavigationManager.NavigateTo("/");
-        }        
     }
 
     public void ItemSelected(JiwaFinancials.Jiwa.JiwaServiceModel.Tables.v_Jiwa_DB_ContactNameMultiple item)
@@ -366,7 +311,7 @@
     public void APIException(Exception ex)
     {
         // just set the errorMessage property - the StatusMessage component will display it.
-        errorMessage = ex.Message;
+        errorMessage = StatusMessage.TextFor(ex, Logger);
     }
 
     private sealed class InputModel

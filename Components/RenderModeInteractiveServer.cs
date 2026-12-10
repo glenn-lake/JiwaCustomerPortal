@@ -3,12 +3,15 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace JiwaCustomerPortal
 {
-    // Work-around for bug where you cannot have a blazor component with @rendermode InteractiveServer AND generic parameters - which is EXACTLY what I need in
-    // JiwaAPIAutoQueryGrid.razor - so this is the work-around - define this attribute and instead of @rendermode InteractiveServer at the top
-    // of the component, you put @attribute [type: RenderModeInteractiveServer] instead.
-    // https://github.com/dotnet/razor/issues/9683
+    // Marks a page or component as interactive (it runs over a live server connection).
+    //
+    // Use @attribute [type: RenderModeInteractiveServer] rather than @rendermode InteractiveServer: a component cannot combine
+    // @rendermode with generic type parameters, which JiwaAPIAutoQueryGrid needs. https://github.com/dotnet/razor/issues/9683
+    //
+    // Prerendering is off: these pages call the Jiwa API when they initialise, and prerendering would make every call twice.
+    // The surrounding layout still renders on the server immediately, and the page shows its own loading state.
     public class RenderModeInteractiveServer : RenderModeAttribute
     {
-        public override IComponentRenderMode Mode => RenderMode.InteractiveServer;        
+        public override IComponentRenderMode Mode => new InteractiveServerRenderMode(prerender: false);
     }
 }

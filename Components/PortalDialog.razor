@@ -1,0 +1,114 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Modal dialog in the Fluent style. Render it conditionally (@if (show) { <PortalDialog ...> }) from an interactive page.
+   ChildContent is the body; Footer holds the action buttons.
+   Keyboard: focus moves into the dialog when it opens, Tab stays inside it, Escape closes it (when OnDismiss is set), and
+   focus goes back to where it was when the dialog closes (see wwwroot/js/portalDialog.js).
+   A dialog that stays rendered while hidden (eg with display:none around it) should pass Visible so focus is handled when it
+   is actually shown. *@
+<div class="portal-dialog-backdrop" @onclick="BackdropClicked">
+    <div class="portal-dialog @SizeClass" role="dialog" aria-modal="true" aria-labelledby="@titleId" tabindex="-1" @ref="dialogElement" @onclick:stopPropagation="true">
+        <header class="portal-dialog-header">
+            <h2 id="@titleId">@Title</h2>
+            @if (OnDismiss.HasDelegate)
+            {
+                <FluentButton Appearance="ButtonAppearance.Subtle" IconOnly="true" IconStart="@(new Icons.Regular.Size20.Dismiss())" Title="Close" aria-label="Close" OnClick="() => OnDismiss.InvokeAsync()" />
+            }
+        </header>
+        <div class="portal-dialog-body">
+            @ChildContent
+        </div>
+        @if (Footer != null)
+        {
+            <footer class="portal-dialog-footer">@Footer</footer>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly string titleId = "dlg-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference dialogElement;
+    private IJSObjectReference? module;
+    private IJSObjectReference? keyboardHandle;
+    private DotNetObjectReference<PortalDialog>? dotNetRef;
+    private bool activating;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    // Called by the close button, the Escape key, and a backdrop click when DismissOnBackdrop is set.
+    [Parameter] public EventCallback OnDismiss { get; set; }
+    [Parameter] public bool DismissOnBackdrop { get; set; }
+
+    // Whether the dialog is on screen. Only needed by dialogs that stay rendered while hidden.
+    [Parameter] public bool Visible { get; set; } = true;
+
+    // Small (420px), Medium (560px, default), Large (800px), ExtraLarge (1100px), or Drawer (a full-height panel on the right).
+    [Parameter] public string Size { get; set; } = "Medium";
+
+    private string SizeClass => "portal-dialog-" + Size.ToLowerInvariant();
+
+    private Task BackdropClicked() => DismissOnBackdrop && OnDismiss.HasDelegate ? OnDismiss.InvokeAsync() : Task.CompletedTask;
+
+    [JSInvokable]
+    public Task DismissFromKeyboard() => OnDismiss.HasDelegate ? InvokeAsync(() => OnDismiss.InvokeAsync()) : Task.CompletedTask;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (Visible && keyboardHandle == null && !activating)
+            {
+                activating = true;
+                try
+                {
+                    module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/portalDialog.js");
+                    dotNetRef ??= DotNetObjectReference.Create(this);
+                    keyboardHandle = await module.InvokeAsync<IJSObjectReference>("activate", dialogElement, dotNetRef);
+                }
+                finally
+                {
+                    activating = false;
+                }
+            }
+            else if (!Visible && keyboardHandle != null)
+            {
+                await DeactivateAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit has gone; nothing to focus.
+        }
+    }
+
+    private async Task DeactivateAsync()
+    {
+        IJSObjectReference? handle = keyboardHandle;
+        keyboardHandle = null;
+        if (handle != null)
+        {
+            await handle.InvokeVoidAsync("deactivate");
+            await handle.DisposeAsync();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await DeactivateAsync();
+            if (module != null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+
+        dotNetRef?.Dispose();
+    }
+}

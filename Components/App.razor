@@ -1,28 +1,33 @@
-﻿@using JiwaCustomerPortal 
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
-@inject IColourModeServices colourService
-
+﻿@inject Microsoft.Extensions.Options.IOptions<JiwaCustomerPortal.Options.BrandingOptions> Branding
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="@colourService.ColourMode">
-<!-- <html lang="en" data-bs-theme="dark">-->
-<!-- <html lang="en" data-bs-theme="light">-->
+<html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <link rel="stylesheet" href="lib/bootstrap/css/bootstrap.css" />
-    <link rel="stylesheet" href="app.css" />
-    <link rel="stylesheet" href="JiwaCustomerPortal.styles.css" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["css/portal-components.css"]" />
+    <link rel="stylesheet" href="@Assets["JiwaCustomerPortal.styles.css"]" />
+    <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <HeadOutlet />
 </head>
 
-<body>
-    <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
-    <script src="js/uploadPortal.js?v=2026-10-23-1"></script>
-    <script src="_framework/blazor.web.js"></script>
+<body data-theme-color="@Branding.Value.ValidBrandColour">
+    @*
+        Brand colour (Branding:BrandColour): the Fluent UI script reads data-theme-color from <body> whenever it builds the
+        theme (at startup and on every light/dark switch) and generates the brand palette from it. The attribute is left out
+        when no valid #RGB/#RRGGBB colour is configured, so the default Fluent palette is used.
+    *@
+    @*
+        Pages render on the server as ordinary HTML by default (static server rendering), so the layout, menu and
+        signed-in user appear immediately. Pages that need interactivity (data grids, editing, dialogs) opt in with
+        [RenderModeInteractiveServer], and only those parts open a live connection.
+    *@
+    <Routes />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>

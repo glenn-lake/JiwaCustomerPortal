@@ -1,18 +1,17 @@
 ﻿@page "/SalesQuote/{QuoteId}"
 @attribute [type: RenderModeInteractiveServer]
 @using JiwaCustomerPortal.Components.AutoQueryGrid.Inventory
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
 @using ServiceStack;
-@inject ProtectedLocalStorage ProtectedLocalStore
 @inject NavigationManager NavigationManager
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 @inject BrowserService BrowserService
 @using Microsoft.AspNetCore.WebUtilities
 @using JiwaFinancials.Jiwa.JiwaServiceModel.CustomFields;
 @using JiwaCustomerPortal.Components.Grid;
+@using JiwaCustomerPortal.Components.Customer
 @using JiwaCustomerPortal.Components.Grid.CustomField
 
-<PageTitle>Sales Quote</PageTitle>
+<PageTitle>Sales quote</PageTitle>
 
 @if (APIRequestInProgress)
 {
@@ -23,47 +22,27 @@
 
 @if (showDeclineDialog)
 {
-    <div class="relative">
-        <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog" aria-labelledby="declineSalesQuoteTitle" aria-describedby="declineSalesQuoteDescription">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h4 class="modal-title" id="declineSalesQuoteTitle">Decline Sales Quote</h4>
-                        <button type="button" class="btn-close" aria-label="Close" @onclick="CloseDeclineDialog"></button>
-                    </div>
-                    <div class="modal-body">
-                        <label for="reasonForDecline" class="form-label">Reason for declining (optional)</label>
-                        <textarea id="reasonForDecline" class="form-control" rows="3" @bind="reasonForDecline" @bind:event="oninput"></textarea>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" @onclick="CloseDeclineDialog">Cancel</button>
-                        <button type="button" class="btn btn-danger" disabled="@APIRequestInProgress" @onclick="(() => DeclineSalesQuote(reasonForDecline))">Decline</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <PortalDialog Title="Decline sales quote" OnDismiss="CloseDeclineDialog">
+        <ChildContent>
+            <FluentTextArea Label="Reason for declining (optional)" Style="width:100%" @bind-Value="reasonForDecline" />
+        </ChildContent>
+        <Footer>
+            <FluentButton Appearance="ButtonAppearance.Default" OnClick="CloseDeclineDialog">Cancel</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Dismiss())" Disabled="@APIRequestInProgress" OnClick="(() => DeclineSalesQuote(reasonForDecline))">Decline</FluentButton>
+        </Footer>
+    </PortalDialog>
 }
 
 @if (successDialogMessage != null)
 {
-    <div class="relative">
-        <div class="modal fade show" style="display:block; background-color: rgba(10,10,10,.8);" aria-modal="true" role="dialog">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h4 class="modal-title">Sales Quote</h4>
-                    </div>
-                    <div class="modal-body">
-                        <p>@successDialogMessage</p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-success" @onclick="CloseSuccessDialog">OK</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <PortalDialog Title="Sales quote" Size="Small">
+        <ChildContent>
+            <p>@successDialogMessage</p>
+        </ChildContent>
+        <Footer>
+            <FluentButton Appearance="ButtonAppearance.Primary" OnClick="CloseSuccessDialog">OK</FluentButton>
+        </Footer>
+    </PortalDialog>
 }
 
 @if (CustomFieldLookupRenderFragment != null)
@@ -75,351 +54,253 @@
 {
     if (IsEditable)
     {
-        <JiwaInventoryAutoQueryModalSelectionDialog @ref="@AddItemDialog" Title="Select Item" OnItemSelected="@AddInventoryItem" />
+        <JiwaInventoryAutoQueryModalSelectionDialog @ref="@AddItemDialog" Title="Select an item" OnItemSelected="@AddInventoryItem" />
     }
 
-    <div class="row">
-        <div class="col-3">
-            <label for="QuoteNo" class="form-label">Quote No.</label>
-            <input type="text" class="form-control" id="QuoteNo" readonly placeholder="@salesQuote.QuoteNo">
-        </div>
-        <div class="col-5">
-            <label for="Name" class="form-label">Name</label>
-            <input type="text" class="form-control" id="Name" readonly placeholder="@salesQuote.DebtorName">
-        </div>
-        <div class="col-2 text-end">
-            <div class="badge rounded-pill @SalesQuoteStatusBadgeColor">@SalesQuoteStatusBadgeText</div>
-        </div>
-        <div class="col-2 text-end">
-            <a href="/SalesQuotePDF/@SelectedHistory.QuoteHistoryID" target="_blank" rel="noopener noreferrer">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-printer" viewBox="0 0 16 16">
-                    <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1" />
-                    <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1" />
-                </svg>                
-            </a>
-        </div>
-    </div>
+    <RecordBackLink DebtorID="@salesQuote.DebtorID" AccountNo="@salesQuote.DebtorAccountNo" DebtorName="@salesQuote.DebtorName" Page="Quotes" />
 
-    <div class="row">
-        <div class="col-3">
-            <label for="Date" class="form-label">Date</label>
-            @if(!IsEditable)
+    <PageHeader Title="@($"Sales quote {salesQuote.QuoteNo}")" Subtitle="@salesQuote.DebtorName">
+        <Actions>
+            <span class="pill @SalesQuoteStatusBadgeColor header-pill">@SalesQuoteStatusBadgeText</span>
+            @if (SelectedHistory != null)
             {
-                <input type="text" class="form-control" id="Date" readonly placeholder="@salesQuote.InvoiceInitDate.Value.ToString(@BrowserService.DateFormat)">
+                <FluentAnchorButton Href="@($"/SalesQuotePDF/{SelectedHistory.QuoteHistoryID}")" Target="LinkTarget.Blank" Rel="noopener noreferrer" IconStart="@(new Icons.Regular.Size20.DocumentPdf())">View PDF</FluentAnchorButton>
             }
-            else
-            {                
-                <input type="date" class="form-control" id="Date" value="@salesQuote.InvoiceInitDate.Value.ToString("yyyy-MM-dd")" @onchange="@(async (e) =>
-                                                              {
-                                                                await SalesQuoteChanged(e, (dtoQuote) =>
-                                                                    {
-                                                                        dtoQuote.InvoiceInitDate = DateTime.ParseExact(e.Value.ToString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); 
-                                                                    });
-                                                              })">
-            }
-        </div>
-        <div class="col-3">
-            <label for="OrderNo" class="form-label">Order No.</label>
-            @if(!IsEditable)
+            @if (IsEditable || salesQuote.Status == JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuote.e_SalesQuoteStatuses.e_SalesQuoteEntered)
             {
-                <input type="text" class="form-control" id="OrderNo" readonly placeholder="@salesQuote.OrderNo">
+                <FluentButton Appearance="ButtonAppearance.Default" IconStart="@(new Icons.Regular.Size20.Dismiss())" Disabled="@APIRequestInProgress" OnClick="OpenDeclineDialog">Decline</FluentButton>
+                <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Checkmark())" OnClick="(() => AcceptSalesQuote())">Accept</FluentButton>
             }
-            else
-            {
-                <input type="text" class="form-control" id="OrderNo" value="@salesQuote.OrderNo" @onchange="async (e) =>
-                                       {
-                                        await SalesQuoteChanged(e, (dtoQuote) => 
-                                                { 
-                                                    dtoQuote.OrderNo = e.Value.ToString(); 
-                                                });
-                                       }">
-            }
-        </div>
-        <div class="col-3">
-            <label for="Reference" class="form-label">Reference</label>            
-            @if(!IsEditable)
-            {
-                <input type="text" class="form-control" id="Reference" readonly placeholder="@salesQuote.SOReference">
-            }
-            else
-            {
-                <input type="text" class="form-control" id="Reference" value="@salesQuote.SOReference" @onchange="async (e) => 
-                { 
-                        await SalesQuoteChanged(e, (dtoQuote) =>
-                        {
-                            dtoQuote.SOReference = e.Value.ToString();
-                        });
-                }">
-            }
-        </div>
-    </div>
+        </Actions>
+    </PageHeader>
 
-    <div class="row">
-    </div>
-
-    <br />
-
-    <div class="row">
-        <div class="col-1">
-            <label for="Currency" class="form-label">
-                <img src="data:image/png;base64,@Convert.ToBase64String(Config.Currencies[salesQuote.CurrencyID].Picture)" width="30" height="20">
-                @salesQuote.CurrencyShortName
-            </label>
-        </div>        
-    </div>
-
-    <br />
-
-    <label>
-        Snapshot:
-        <select @onchange="SelectedHistoryChange" class="form-select form-select-lg mb-3">
-            @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history in salesQuote.Histories)
-            {
-                if (history.QuoteHistoryID == SelectedHistory?.QuoteHistoryID)
+    <div class="surface header-card">
+        <div class="form-grid" style="margin-bottom:0">
+            <div class="span-3">
+                @if (!IsEditable)
                 {
-                    <option value="@history.QuoteHistoryID" selected>@history.Ref</option>
+                    <span class="field-label">Date</span>
+                    <span class="field-value">@salesQuote.InvoiceInitDate?.ToString(BrowserService.DateFormat)</span>
                 }
                 else
                 {
-                    <option value="@history.QuoteHistoryID">@history.Ref</option>
-                }
-            }
-        </select>
-    </label>
-
-    <ul class="nav nav-tabs" id="detailsTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <a @onclick='(() => OnSelectTab("Items-tab"))' class=@String.Format("nav-link{0}", SelectedTabId=="Items-tab" ? " active": null) id="Items-tab" data-bs-toggle="tab" data-bs-target="#Items" type="button" role="tab" aria-controls="Items" aria-selected=@String.Format("nav-link{0}", SelectedTabId=="Items-tab" ? "true": "false")>Items</a>
-        </li>
-        <li class="nav-item" role="presentation">
-            <a @onclick='(() => OnSelectTab("Shipping-tab"))' class=@String.Format("nav-link{0}", SelectedTabId=="Shipping-tab" ? " active": null) id="Shipping-tab" data-bs-toggle="tab" data-bs-target="#Shipping" type="button" role="tab" aria-controls="Shipping" aria-selected=@String.Format("nav-link{0}", SelectedTabId=="Shipping-tab" ? "true": "false")>Shipping</a>
-        </li>
-        <li class="nav-item" role="presentation">
-            <a @onclick='(() => OnSelectTab("CustomFields-tab"))' class=@String.Format("nav-link{0}", SelectedTabId == "CustomFields-tab" ? " active" : null) id="CustomFields-tab" data-bs-toggle="tab" data-bs-target="#CustomFields" type="button" role="tab" aria-controls="CustomFields" aria-selected=@String.Format("nav-link{0}", SelectedTabId == "CustomFields-tab" ? "true" : "false")>Custom Fields</a>
-        </li>
-    </ul>
-
-    <div class="tab-content">
-        <div class=@String.Format("tab-pane{0}", SelectedTabId=="Items-tab" ? " active": null) id="Items" role="tabpanel" aria-labelledby="Items-tab">
-             <div class=@String.Format("tab-pane{0}", SelectedTabId=="Items-tab" ? " active": null) id="Items" role="tabpanel" aria-labelledby="Items-tab">                    
-            <Grid @ref="@SalesQuoteLinesGrid" Name="SalesQuoteLines" Cells="@SalesQuoteLinesGridCells" CellButtonClicked="@SalesQuoteLinesGrid_CellButtonClicked" CellChanged="@SalesQuoteLinesGrid_CellChanged" DisplayMethod="@DisplaySalesQuoteLines" />
-            <div class="row align-items-end">
-                <div class="col-4">
-                <Grid @ref="@FreightGrid" Name="Freight" Cells="@FreightGridCells" CellChanged="@FreightGrid_CellChanged" DisplayMethod="@DisplayFreight" />
-                </div>
-                <div class="col-4">
-                </div>
-                <div class="col-4">
-                <Grid @ref="@TotalsGrid" Name="Totals" Cells="@TotalsGridCells" DisplayMethod="@DisplayTotals" />
-                </div>
-            </div>
-
-            @if (IsEditable || salesQuote.Status == JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuote.e_SalesQuoteStatuses.e_SalesQuoteEntered)
-            {
-                <div class="row mt-2 align-items-stretch">
-                    <div class="col-8">
-                        @if (IsEditable)
+                    <label for="Date" class="field-label">Date</label>
+                    <input type="date" class="cell-input" id="Date" style="min-height:32px" value="@salesQuote.InvoiceInitDate?.ToString("yyyy-MM-dd")" @onchange="@(async (e) =>
                         {
-                            <button @onclick="(() => AddItemDialog.Open())" type="button" class="btn btn-success">
-                            Add Item
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="-6 -6 48 48">
-                                <circle cx="16" cy="16" r="14" style="stroke: white;stroke-width:2" fill="transparent" />
-                                <line x1="16" y1="6" x2="16" y2="26" style="stroke: white;stroke-width:2" />
-                                <line x1="6" y1="16" x2="26" y2="16" style="stroke: white;stroke-width:2" />
-                            </svg>
-                        </button>
-                        <button @onclick="(() => AddSalesQuoteCommentLine())" type="button" class="btn btn-success">
-                            Add Comment
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="-6 -6 48 48">
-                                <circle cx="16" cy="16" r="14" style="stroke: white;stroke-width:2" fill="transparent" />
-                                <line x1="16" y1="6" x2="16" y2="26" style="stroke: white;stroke-width:2" />
-                                <line x1="6" y1="16" x2="26" y2="16" style="stroke: white;stroke-width:2" />
-                            </svg>
-                        </button>
+                            await SalesQuoteChanged(e, (dtoQuote) =>
+                            {
+                                dtoQuote.InvoiceInitDate = DateTime.ParseExact(e.Value.ToString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                            });
+                        })">
+                }
+            </div>
+            <div class="span-3">
+                @if (!IsEditable)
+                {
+                    <span class="field-label">Order no.</span>
+                    <span class="field-value">@salesQuote.OrderNo</span>
+                }
+                else
+                {
+                    <FluentTextInput Label="Order no." @bind-Value="salesQuote.OrderNo" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.OrderNo }, (dtoQuote) => { dtoQuote.OrderNo = salesQuote.OrderNo; }))" />
+                }
+            </div>
+            <div class="span-3">
+                @if (!IsEditable)
+                {
+                    <span class="field-label">Reference</span>
+                    <span class="field-value">@salesQuote.SOReference</span>
+                }
+                else
+                {
+                    <FluentTextInput Label="Reference" @bind-Value="salesQuote.SOReference" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.SOReference }, (dtoQuote) => { dtoQuote.SOReference = salesQuote.SOReference; }))" />
+                }
+            </div>
+            <div class="span-3">
+                <span class="field-label">Currency</span>
+                <span class="field-value">
+                    <img src="data:image/png;base64,@Convert.ToBase64String(Config.Currencies[salesQuote.CurrencyID].Picture)" width="30" height="20" alt="" style="vertical-align:middle; margin-right:6px">
+                    @salesQuote.CurrencyShortName
+                </span>
+            </div>
+            <div class="span-3">
+                @* Jiwa calls these snapshots (histories); to the customer each one is a version of the quote. *@
+                @if (salesQuote.Histories.Count > 1)
+                {
+                    <label for="Version" class="field-label">Version</label>
+                    <select id="Version" @onchange="SelectedHistoryChange" class="portal-select" title="@SelectedHistory?.Ref">
+                        @foreach (JiwaFinancials.Jiwa.JiwaServiceModel.SalesQuotes.SalesQuoteHistory history in salesQuote.Histories.OrderBy(x => x.HistoryNo))
+                        {
+                            if (history.QuoteHistoryID == SelectedHistory?.QuoteHistoryID)
+                            {
+                                <option value="@history.QuoteHistoryID" selected>@VersionLabel(history)</option>
+                            }
+                            else
+                            {
+                                <option value="@history.QuoteHistoryID">@VersionLabel(history)</option>
+                            }
                         }
+                    </select>
+                }
+                else if (SelectedHistory != null)
+                {
+                    <span class="field-label">Version</span>
+                    <span class="field-value" title="@SelectedHistory.Ref">@VersionLabel(SelectedHistory)</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <FluentTabs ActiveTabId="@SelectedTabId" ActiveTabIdChanged="@((string? id) => OnSelectTab(id ?? "Items-tab"))">
+        <FluentTab Id="Items-tab" Header="Lines">
+            <div class="tab-panel">
+                <Grid @ref="@SalesQuoteLinesGrid" Name="SalesQuoteLines" Cells="@SalesQuoteLinesGridCells" CellButtonClicked="@SalesQuoteLinesGrid_CellButtonClicked" CellChanged="@SalesQuoteLinesGrid_CellChanged" DisplayMethod="@DisplaySalesQuoteLines" />
+
+                @if (IsEditable)
+                {
+                    <div class="form-actions">
+                        <FluentButton Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Add())" OnClick="(() => AddItemDialog.Open())">Add item</FluentButton>
+                        <FluentButton Appearance="ButtonAppearance.Default" IconStart="@(new Icons.Regular.Size20.CommentAdd())" OnClick="(() => AddSalesQuoteCommentLine())">Add comment</FluentButton>
                     </div>
-                    <div class="col-4 d-flex align-items-stretch justify-content-end gap-2">
-                            <button @onclick="(() => AcceptSalesQuote())" type="button" class="btn btn-success">Accept</button>
-                            <button @onclick="OpenDeclineDialog" type="button" class="btn btn-danger" disabled="@APIRequestInProgress">Decline</button>
+                }
+
+                <div class="totals-row">
+                    <div class="totals-block">
+                        <h2 class="section-title">Freight</h2>
+                        <Grid @ref="@FreightGrid" Name="Freight" Cells="@FreightGridCells" CellChanged="@FreightGrid_CellChanged" DisplayMethod="@DisplayFreight" />
+                    </div>
+                    <div class="totals-block">
+                        <h2 class="section-title">Totals</h2>
+                        <Grid @ref="@TotalsGrid" Name="Totals" Cells="@TotalsGridCells" DisplayMethod="@DisplayTotals" />
                     </div>
                 </div>
-            }
-        </div>
-        </div>
+            </div>
+        </FluentTab>
 
-        <div class=@String.Format("tab-pane{0}", SelectedTabId=="Shipping-tab" ? " active": null) id="Addresses" role="tabpanel" aria-labelledby="Shipping-tab">
-            <div class="d-grid gap-3">
-                <div></div>
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Shipping Address</h5>
-
-                        <div class="row">
-                            <div class="col-3">
-                                <label for="DeliveryAddressee" class="form-label">Addressee</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressee" readonly placeholder="@salesQuote.DeliveryAddressee">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressee" value="@salesQuote.DeliveryAddressee" @onchange="async (e) =>
-                                        {
-                                           await SalesQuoteChanged(e, (q) => { q.DeliveryAddressee = e.Value.ToString(); });
-                                        }">
-                                }
-
-                            </div>
-                            <div class="col-3">
-                                <label for="DeliveryAddressContactName" class="form-label">Contact Name</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressContactName" readonly placeholder="@salesQuote.DeliveryAddressContactName">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressContactName" value="@salesQuote.DeliveryAddressContactName" @onchange="async (e) =>
-                                            {
-                                               await SalesQuoteChanged(e, (q) => { q.DeliveryAddressContactName = e.Value.ToString(); });
-                                            }">
-                                }
-
-                            </div>
+        <FluentTab Id="Shipping-tab" Header="Delivery">
+            <div class="tab-panel">
+                <div class="surface">
+                    <h2 class="section-title" style="margin-top:0">Delivery address</h2>
+                    <div class="form-grid" style="margin-bottom:0">
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Addressee</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressee</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Addressee" @bind-Value="salesQuote.DeliveryAddressee" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressee }, (q) => { q.DeliveryAddressee = salesQuote.DeliveryAddressee; }))" />
+                            }
                         </div>
-
-                        <div class="row">
-                            <div class="col-3">
-                                <label for="DeliveryAddress1" class="form-label">Address 1</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddress1" readonly placeholder="@salesQuote.DeliveryAddress1">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddress1" value="@salesQuote.DeliveryAddress1" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddress1 = e.Value.ToString(); });
-                                        }">
-                                }
-
-                            </div>
-                            <div class="col-3">
-                                <label for="DeliveryAddress2" class="form-label">Address 2</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddress2" readonly placeholder="@salesQuote.DeliveryAddress2">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddress2" value="@salesQuote.DeliveryAddress2" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddress2 = e.Value.ToString(); });
-                                        }">
-                                }
-                            </div>
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Contact name</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressContactName</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Contact name" @bind-Value="salesQuote.DeliveryAddressContactName" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressContactName }, (q) => { q.DeliveryAddressContactName = salesQuote.DeliveryAddressContactName; }))" />
+                            }
                         </div>
-
-                        <div class="row">
-                            <div class="col-3">
-                                <label for="DeliveryAddressState" class="form-label">State</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressState" readonly placeholder="@salesQuote.DeliveryAddressState">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressState" value="@salesQuote.DeliveryAddressState" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressState = e.Value.ToString(); });
-                                        }">
-                                }
-                            </div>
-                            <div class="col-3">
-                                <label for="DeliveryAddressSuburb" class="form-label">Suburb</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressSuburb" readonly placeholder="@salesQuote.DeliveryAddressSuburb">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressSuburb" value="@salesQuote.DeliveryAddressSuburb" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressSuburb = e.Value.ToString(); });
-                                        }">
-                                }
-                            </div>
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Address 1</span>
+                                <span class="field-value">@salesQuote.DeliveryAddress1</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Address 1" @bind-Value="salesQuote.DeliveryAddress1" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddress1 }, (q) => { q.DeliveryAddress1 = salesQuote.DeliveryAddress1; }))" />
+                            }
                         </div>
-
-                        <div class="row">
-                            <div class="col-3">
-                                <label for="DeliveryAddressPostcode" class="form-label">Postcode</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressPostcode" readonly placeholder="@salesQuote.DeliveryAddressPostcode">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressPostcode" value="@salesQuote.DeliveryAddressPostcode" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressPostcode = e.Value.ToString(); });
-                                        }">
-                                }
-                            </div>
-                            <div class="col-3">
-                                <label for="DeliveryAddressCountry" class="form-label">Country</label>
-                                @if(!IsEditable)
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressCountry" readonly placeholder="@salesQuote.DeliveryAddressCountry">
-                                }
-                                else
-                                {
-                                    <input type="text" class="form-control" id="DeliveryAddressCountry" value="@salesQuote.DeliveryAddressCountry" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressCountry = e.Value.ToString(); });
-                                        }">
-                                }
-                            </div>
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Address 2</span>
+                                <span class="field-value">@salesQuote.DeliveryAddress2</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Address 2" @bind-Value="salesQuote.DeliveryAddress2" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddress2 }, (q) => { q.DeliveryAddress2 = salesQuote.DeliveryAddress2; }))" />
+                            }
                         </div>
-
-                        <div class="row">
-                            <div class="col-3">
-                                <label for="DeliveryAddressCourierDetails" class="form-label">Delivery Instructions</label>
-                                @if(!IsEditable)
-                                {
-                                    <textarea rows="3" class="form-control" id="DeliveryAddressCourierDetails" readonly placeholder="@salesQuote.DeliveryAddressCourierDetails"></textarea>
-                                }
-                                else
-                                {
-                                    <textarea rows="3" class="form-control" id="DeliveryAddressCourierDetails" value="@salesQuote.DeliveryAddressCourierDetails" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressCourierDetails = e.Value.ToString(); });
-                                        }">
-                                     </textarea>
-                                }
-                            </div>
-                            <div class="col-3">
-                                <label for="DeliveryAddressNotes" class="form-label">Notes</label>
-                                @if(!IsEditable)
-                                {
-                                    <textarea rows="3" class="form-control" id="DeliveryAddressNotes" readonly placeholder="@salesQuote.DeliveryAddressNotes"></textarea>
-                                }
-                                else
-                                {
-                                    <textarea rows="3" class="form-control" id="DeliveryAddressNotes" value="@salesQuote.DeliveryAddressNotes" @onchange="async (e) =>
-                                        {
-                                            await SalesQuoteChanged(e, (q) => { q.DeliveryAddressNotes = e.Value.ToString(); });
-                                                    }">
-                                    </textarea>
-                                }
-                            </div>
+                        <div class="span-3">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Suburb</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressSuburb</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Suburb" @bind-Value="salesQuote.DeliveryAddressSuburb" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressSuburb }, (q) => { q.DeliveryAddressSuburb = salesQuote.DeliveryAddressSuburb; }))" />
+                            }
+                        </div>
+                        <div class="span-3">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">State</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressState</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="State" @bind-Value="salesQuote.DeliveryAddressState" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressState }, (q) => { q.DeliveryAddressState = salesQuote.DeliveryAddressState; }))" />
+                            }
+                        </div>
+                        <div class="span-3">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Postcode</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressPostcode</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Postcode" @bind-Value="salesQuote.DeliveryAddressPostcode" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressPostcode }, (q) => { q.DeliveryAddressPostcode = salesQuote.DeliveryAddressPostcode; }))" />
+                            }
+                        </div>
+                        <div class="span-3">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Country</span>
+                                <span class="field-value">@salesQuote.DeliveryAddressCountry</span>
+                            }
+                            else
+                            {
+                                <FluentTextInput Label="Country" @bind-Value="salesQuote.DeliveryAddressCountry" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressCountry }, (q) => { q.DeliveryAddressCountry = salesQuote.DeliveryAddressCountry; }))" />
+                            }
+                        </div>
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Delivery instructions</span>
+                                <span class="field-value" style="white-space:pre-wrap">@salesQuote.DeliveryAddressCourierDetails</span>
+                            }
+                            else
+                            {
+                                <FluentTextArea Label="Delivery instructions" Style="width:100%" @bind-Value="salesQuote.DeliveryAddressCourierDetails" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressCourierDetails }, (q) => { q.DeliveryAddressCourierDetails = salesQuote.DeliveryAddressCourierDetails; }))" />
+                            }
+                        </div>
+                        <div class="span-6">
+                            @if (!IsEditable)
+                            {
+                                <span class="field-label">Notes</span>
+                                <span class="field-value" style="white-space:pre-wrap">@salesQuote.DeliveryAddressNotes</span>
+                            }
+                            else
+                            {
+                                <FluentTextArea Label="Notes" Style="width:100%" @bind-Value="salesQuote.DeliveryAddressNotes" @bind-Value:after="@(() => SalesQuoteChanged(new ChangeEventArgs { Value = salesQuote.DeliveryAddressNotes }, (q) => { q.DeliveryAddressNotes = salesQuote.DeliveryAddressNotes; }))" />
+                            }
                         </div>
                     </div>
-                </div>                
+                </div>
             </div>
-        </div>        
+        </FluentTab>
 
-        <div class=@String.Format("tab-pane{0}", SelectedTabId == "CustomFields-tab" ? " active" : null) id="CustomFields" role="tabpanel" aria-labelledby="CustomFields-tab">
-    <CustomFieldGrid @ref="@SalesQuoteCustomFieldsGrid" Name="SalesQuoteCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesQuoteCustomFields : Config.CustomerLogin_SalesQuoteCustomFields)" CustomFieldValuesHost="@salesQuote" IsEditable="@IsEditable" CustomFieldChanged="@SalesQuoteCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
-        </div>
-    </div>    
+        <FluentTab Id="CustomFields-tab" Header="Custom fields">
+            <div class="tab-panel">
+                <CustomFieldGrid @ref="@SalesQuoteCustomFieldsGrid" Name="SalesQuoteCustomFieldsGrid" PageHost="@this" CustomFields="@((WebPortalUserSessionStateContainer.WebPortalUserSession?.AuthProvider == "credentials") ? Config.StaffLogin_SalesQuoteCustomFields : Config.CustomerLogin_SalesQuoteCustomFields)" CustomFieldValuesHost="@salesQuote" IsEditable="@IsEditable" CustomFieldChanged="@SalesQuoteCustomFieldsGrid_CustomFieldChanged"></CustomFieldGrid>
+            </div>
+        </FluentTab>
+    </FluentTabs>
 }

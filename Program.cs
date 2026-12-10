@@ -1,6 +1,7 @@
 using JiwaCustomerPortal.Components;
 using ServiceStack;
-using JiwaCustomerPortal.Options;
+using Microsoft.FluentUI.AspNetCore.Components;
+using JiwaCustomerPortal.Services;
 using Microsoft.AspNetCore.Components;
 using System.Net;
 
@@ -22,6 +23,9 @@ namespace JiwaCustomerPortal
             Config.AllowStaffLogin = configuration.GetValue<bool>("AllowStaffLogin");
             Config.CustomFieldsToDisplay = configuration.GetSection("CustomFieldsToDisplay").Get<JiwaCustomerPortal.CustomFieldsToDisplay>();
 
+            // Company name, logo, brand colour, welcome text and support contact (the "Branding" section of appsettings.json)
+            builder.Services.Configure<Options.BrandingOptions>(configuration.GetSection("Branding"));
+
             builder.Services.AddSingleton(new Services.StaffLoginWhitelist(configuration));
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddScoped<Services.StaffLoginAccess>();
@@ -30,13 +34,6 @@ namespace JiwaCustomerPortal
 
             // HttpClient Factory Registration
             //builder.Services.AddJsonApiClient(Config.JiwaAPIURL); TODO: Find a way for our static JiwaAPI class to use DI to get the JsonApiClient instead of creating it's own instances. The recommended way of using any HttpClient is by using a factory
-
-            builder.Services.Configure<UploadPortalOptions>(configuration.GetSection(UploadPortalOptions.SectionName));
-            builder.Services.AddScoped(sp => new HttpClient
-            {
-                BaseAddress = new Uri(sp.GetRequiredService<NavigationManager>().BaseUri)
-            });
-            builder.Services.AddScoped<JiwaCustomerPortal.Services.UploadPortalService>();
 
             // We want to read some config settings and we should wait until thats' finished before proceediing
             // if it fails, it will throw an exception and we'll not be able to start - which is what we want because
@@ -56,23 +53,20 @@ namespace JiwaCustomerPortal
             }
 
             // Add services to the container.
-            // Large browser uploads can take several minutes; the default JS interop timeout is too short for direct Azure uploads.
             builder.Services.AddRazorComponents()
-                .AddInteractiveServerComponents(options =>
-                {
-                    options.JSInteropDefaultCallTimeout = TimeSpan.FromMinutes(90);
-                });
+                .AddInteractiveServerComponents();
 
-            // only used for the /downloadlicences route
+            // API controllers: integration authentication and integration ticket redemption
             builder.Services.AddControllers();
 
-            // ColourModeServices is used to store the colour mode and it's a singleton so it can be referenced everywhere
-            builder.Services.AddSingleton<IColourModeServices, ColourModeServices>();
-            // BrowserService is what we use to look at what the preferred browser dark mode is - we'll fall back to that
-            // if we didn't find the colourmode in the browser local storage.
-            // We also get from BrowserService the users date format and the Bootstrap version we're using (to display on the diagnostics page)
+            // Fluent UI components (layout, navigation, buttons, data grid, dialogs, theme)
+            builder.Services.AddFluentUIComponents();
+
+            // Date display format for the current user, from their browser language
             builder.Services.AddScoped<BrowserService>();
 
+            // Signed-in users are held in an encrypted authentication cookie (see Services/PortalAuthentication.cs)
+            builder.Services.AddPortalAuthentication();
             builder.Services.AddScoped<WebPortalUserSessionStateContainer>();
             builder.Services.AddSingleton<Services.IntegrationAuthenticationResultProtector>();
             builder.Services.AddSingleton(TimeProvider.System);
@@ -99,12 +93,17 @@ namespace JiwaCustomerPortal
             });
 
             app.UseStaticFiles();
+            app.MapStaticAssets();
+            app.UseAuthentication();
+            app.UseAuthorization();
             app.UseAntiforgery();
+
+            app.MapPortalAuthenticationEndpoints();
+            app.MapProductImageEndpoint();
 
             app.MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode();
 
-            // only used for the /downloadlicences route
             app.MapControllers();
 
             app.Run();

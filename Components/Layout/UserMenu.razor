@@ -1,0 +1,61 @@
+@inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject NavigationManager NavigationManager
+
+@* Rendered on the server with the layout. Signing out is an ordinary form POST, so it works without a live connection. *@
+@if (Session == null)
+{
+    <FluentAnchorButton Href="@SignInHref" Appearance="ButtonAppearance.Primary" IconStart="@(new Icons.Regular.Size20.Person())">Sign in</FluentAnchorButton>
+}
+else
+{
+    <details class="user-menu">
+        <summary aria-label="Account menu for @DisplayName">
+            <FluentAvatar Name="@DisplayName" Size="AvatarSize.Size32" />
+            <span class="user-menu-name">
+                <span class="user-menu-primary">@DisplayName</span>
+                @if (!string.IsNullOrEmpty(Secondary))
+                {
+                    <span class="user-menu-secondary">@Secondary</span>
+                }
+            </span>
+        </summary>
+        <div class="user-menu-panel">
+            <a href="/User/Profile">Profile</a>
+            <a href="/User/ChangePassword">Change password</a>
+            <form method="post" action="/account/signout">
+                <AntiforgeryToken />
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
+    </details>
+}
+
+@code {
+    private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
+
+    private bool IsStaff => Session?.AuthProvider == "credentials";
+
+    private string DisplayName
+    {
+        get
+        {
+            string? name = IsStaff
+                ? $"{Session?.JiwaStaffFirstname} {Session?.JiwaStaffSurname}".Trim()
+                : $"{Session?.DebtorContactNameFirstName} {Session?.DebtorContactNameSurname}".Trim();
+            return string.IsNullOrEmpty(name) ? (IsStaff ? Session?.JiwaStaffUsername : Session?.DebtorContactNameEmailAddress) ?? "Signed in" : name;
+        }
+    }
+
+    private string? Secondary => IsStaff ? "Staff" : Session?.DebtorName;
+
+    private string SignInHref
+    {
+        get
+        {
+            string path = "/" + NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            return path.StartsWith("/User/", StringComparison.OrdinalIgnoreCase) || path == "/"
+                ? "/User/SignIn"
+                : $"/User/SignIn?returnUrl={Uri.EscapeDataString(path)}";
+        }
+    }
+}

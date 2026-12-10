@@ -15,107 +15,98 @@
 @inject StaffLoginAccess StaffLoginAccess
 @implements IAsyncDisposable
 
-<PageTitle>Sign in</PageTitle>
-<h1>Sign in</h1>
-<div class="row">
-    <div class="col-md-6">
-        @if (busy)
+<BrandedTitle>Sign in</BrandedTitle>
+
+<PageHeader Title="@(staffSessionId != null && pendingResult == null ? "Choose a customer" : "Sign in")"
+            Subtitle="@(staffSessionId != null && pendingResult == null ? "Select the customer account to continue with." : UseStaffLogin ? "Use your Jiwa staff username and password." : "Use the email address and password for your customer account.")" />
+
+@if (busy)
+{
+    <Throbber />
+}
+
+<StatusMessage Message="@message" />
+
+<div class="surface">
+    @if (pendingResult != null)
+    {
+        <p style="margin-top: 0">You're signed in, but the result couldn't be sent back to the application.</p>
+        <FluentButton Appearance="ButtonAppearance.Primary" Loading="@busy" OnClick="RetryCompletion">Try again</FluentButton>
+    }
+    else if (staffSessionId != null)
+    {
+        <JiwaCustomerPortal.Components.AutoQueryGrid.Debtor.JiwaDebtorsAutoQuerySelection
+            StaffSessionId="@staffSessionId"
+            ItemSelectedCallbackMethod="@SelectDebtor"
+            APIExceptionCallbackMethod="@DebtorLookupError" />
+        @if (selectedDebtor != null)
         {
-            <Throbber />
+            <p class="text-muted">Selected: @selectedDebtor.AccountNo - @selectedDebtor.Name</p>
         }
-        @if (!string.IsNullOrEmpty(message))
+        <div class="form-actions">
+            <FluentButton Appearance="ButtonAppearance.Primary" Disabled="@(selectedDebtor == null)" Loading="@busy" OnClick="ConfirmDebtor">Continue</FluentButton>
+            <FluentButton Appearance="ButtonAppearance.Subtle" Disabled="@busy" IconStart="@(new Icons.Regular.Size20.ArrowLeft())" OnClick="BackToSignIn">Back to sign in</FluentButton>
+        </div>
+    }
+    else if (!Config.AllowCustomerLogin && !StaffAllowed)
+    {
+        <p style="margin: 0">No sign-in methods are available from your IP address. Please contact your administrator.</p>
+    }
+    else
+    {
+        @if (Config.AllowCustomerLogin && StaffAllowed)
         {
-            <div class="alert alert-danger" role="alert">@message</div>
+            <div style="margin-bottom: 16px">
+                <FluentSwitch Id="integration-staff" @bind-Value="signInAsStaff" Disabled="@busy" Label="Sign in as staff member" />
+            </div>
         }
-        @if (pendingResult != null)
+        @if (UseStaffLogin)
         {
-            <button type="button" class="btn btn-primary" disabled="@busy" @onclick="RetryCompletion">Retry returning the result</button>
-        }
-        else if (staffSessionId != null)
-        {
-            <h2>Select a debtor</h2>
-            <JiwaCustomerPortal.Components.AutoQueryGrid.Debtor.JiwaDebtorsAutoQuerySelection
-                StaffSessionId="@staffSessionId"
-                ItemSelectedCallbackMethod="@SelectDebtor"
-                APIExceptionCallbackMethod="@DebtorLookupError" />
-            @if (selectedDebtor != null)
-            {
-                <p>Selected: @selectedDebtor.AccountNo - @selectedDebtor.Name</p>
-            }
-            <button type="button" class="btn btn-primary" disabled="@(busy || selectedDebtor == null)" @onclick="ConfirmDebtor">Continue</button>
-            <button type="button" class="btn btn-link" disabled="@busy" @onclick="BackToSignIn">Back to sign in</button>
-        }
-        else if (!Config.AllowCustomerLogin && !StaffAllowed)
-        {
-            <p>No sign-in methods are available from your IP address. Please contact your administrator.</p>
+            <EditForm Model="staffInput" OnValidSubmit="SignInStaff" FormName="integration-staff-signin">
+                <DataAnnotationsValidator />
+                @* Fluent inputs show their own field validation messages. *@
+                <div class="form-grid">
+                    <FluentTextInput Id="integration-username" @bind-Value="staffInput.Username" Label="Username" AutoComplete="username" Required="true" />
+                    <FluentTextInput Id="integration-staff-password" @bind-Value="staffInput.Password" Label="Password" TextInputType="TextInputType.Password" AutoComplete="current-password" Required="true" />
+                </div>
+                <FluentButton Class="full-width" Appearance="ButtonAppearance.Primary" Type="ButtonType.Submit" Loading="@busy">Sign in</FluentButton>
+            </EditForm>
         }
         else
         {
-            @if (Config.AllowCustomerLogin && StaffAllowed)
+            @if (multipleMatches)
             {
-                <div class="form-check form-switch">
-                    <input id="integration-staff" class="form-check-input" type="checkbox" @bind="signInAsStaff" disabled="@busy" />
-                    <label for="integration-staff" class="form-check-label">Sign in as staff member</label>
+                <StatusMessage Intent="MessageBarIntent.Info" Message="More than one person is registered with this email address. Choose who you're signing in as." />
+                <JiwaAPIAutoQueryGrid Model="v_Jiwa_DB_ContactNameMultiple"
+                                      QueryType="v_Jiwa_DB_ContactNameMultipleQuery"
+                                      AutoQuery="@contactQuery"
+                                      ShowPageNavigationHeader="false"
+                                      UseFilters="false"
+                                      HiddenColumns="@(new List<string> { "RecID" })"
+                                      CaptionMaps="@(new Dictionary<string, string> { ["Name"] = "Company", ["FirstName"] = "First name" })"
+                                      AddSelectButtonColumn="true"
+                                      ItemSelectedCallbackMethod="@SelectContact"
+                                      AuthType="AuthTypes.JiwaAPIKey"
+                                      APIExceptionCallbackMethod="@GridError" />
+                @if (selectedContact != null)
+                {
+                    <p class="text-muted">Selected: @selectedContact.Name - @selectedContact.FirstName @selectedContact.Surname</p>
+                }
+                <div class="form-actions" style="margin-bottom: 16px">
+                    <FluentButton Appearance="ButtonAppearance.Subtle" Disabled="@busy" OnClick="ChangeEmail">Use a different email address</FluentButton>
                 </div>
             }
-            @if (UseStaffLogin)
-            {
-                <EditForm Model="staffInput" OnValidSubmit="SignInStaff" FormName="integration-staff-signin">
-                    <DataAnnotationsValidator />
-                    <hr />
-                    <h2>Staff Sign in</h2>
-                    <ValidationSummary class="text-danger" role="alert" />
-                    <div class="form-floating mb-3">
-                        <InputText id="integration-username" @bind-Value="staffInput.Username" class="form-control" autocomplete="username" placeholder="username" />
-                        <label for="integration-username">Username</label>
-                    </div>
-                    <div class="form-floating mb-3">
-                        <InputText id="integration-staff-password" type="password" @bind-Value="staffInput.Password" class="form-control" autocomplete="current-password" placeholder="password" />
-                        <label for="integration-staff-password">Password</label>
-                    </div>
-                    <button type="submit" disabled="@busy" class="w-100 btn btn-lg btn-primary">Sign in</button>
-                </EditForm>
-            }
-            else
-            {
-                @if (multipleMatches)
-                {
-                    <p>Multiple users are registered with this email address. Select the customer identity to sign in as.</p>
-                    <JiwaAPIAutoQueryGrid Model="v_Jiwa_DB_ContactNameMultiple"
-                                          QueryType="v_Jiwa_DB_ContactNameMultipleQuery"
-                                          AutoQuery="@contactQuery"
-                                          ShowPageNavigationHeader="false"
-                                          UseFilters="false"
-                                          HiddenColumns="@(new List<string> { "RecID" })"
-                                          CaptionMaps="@(new Dictionary<string, string> { ["Name"] = "Company", ["FirstName"] = "First Name" })"
-                                          AddSelectButtonColumn="true"
-                                          ItemSelectedCallbackMethod="@SelectContact"
-                                          AuthType="AuthTypes.JiwaAPIKey"
-                                          APIExceptionCallbackMethod="@GridError" />
-                    @if (selectedContact != null)
-                    {
-                        <p>Selected: @selectedContact.Name - @selectedContact.FirstName @selectedContact.Surname</p>
-                    }
-                    <button type="button" class="btn btn-link" disabled="@busy" @onclick="ChangeEmail">Use a different email address or try again</button>
-                }
-                <EditForm Model="input" OnValidSubmit="SignIn" FormName="integration-signin">
-                    <DataAnnotationsValidator />
-                    <hr />
-                    <h2>Customer Sign in</h2>
-                    <ValidationSummary class="text-danger" role="alert" />
-                    <div class="form-floating mb-3">
-                        <InputText id="integration-email" @bind-Value="input.Email" disabled="@multipleMatches" class="form-control" autocomplete="username" placeholder="name@example.com" />
-                        <label for="integration-email">Email</label>
-                    </div>
-                    <div class="form-floating mb-3">
-                        <InputText id="integration-password" type="password" @bind-Value="input.Password" class="form-control" autocomplete="current-password" placeholder="password" />
-                        <label for="integration-password">Password</label>
-                    </div>
-                    <button type="submit" disabled="@busy" class="w-100 btn btn-lg btn-primary">Sign in</button>
-                </EditForm>
-            }
+            <EditForm Model="input" OnValidSubmit="SignIn" FormName="integration-signin">
+                <DataAnnotationsValidator />
+                @* Fluent inputs show their own field validation messages. *@
+                <div class="form-grid">
+                    <FluentTextInput Id="integration-email" @bind-Value="input.Email" Disabled="@multipleMatches" Label="Email" TextInputType="TextInputType.Email" AutoComplete="username" Placeholder="name@example.com" Required="true" />
+                    <FluentTextInput Id="integration-password" @bind-Value="input.Password" Label="Password" TextInputType="TextInputType.Password" AutoComplete="current-password" Required="true" />
+                </div>
+                <FluentButton Class="full-width" Appearance="ButtonAppearance.Primary" Type="ButtonType.Submit" Loading="@busy">Sign in</FluentButton>
+            </EditForm>
         }
-    </div>
+    }
 </div>
 
 @code {

@@ -1,0 +1,57 @@
+@* Item cell of a sales order line: the description, part no. and unit, and a "Details" toggle with the rest of the line
+   (list price and discount, tax, total inc tax, original quantity, serial numbers). Rows with nothing to say are left out. *@
+@using JiwaFinancials.Jiwa.JiwaServiceModel.SalesOrders
+
+<div class="line-item">
+    <span class="line-item-desc">@(string.IsNullOrWhiteSpace(Line.Description) ? Line.PartNo : Line.Description)</span>
+    <span class="line-item-meta">@string.Join(" · ", new[] { Line.PartNo, Unit }.Where(value => !string.IsNullOrWhiteSpace(value)))</span>
+
+    <details class="line-item-details">
+        <summary>Details</summary>
+        <dl>
+            @if (HasDiscount)
+            {
+                <dt>List price <span class="text-muted">(ex tax)</span></dt>
+                <dd>@Money(Line.FXPriceExGst)</dd>
+                <dt>Discount</dt>
+                <dd>@((Line.DiscountedPercentage ?? 0).ToString("0.##"))%</dd>
+            }
+            <dt>Price <span class="text-muted">(ex tax)</span></dt>
+            <dd>@Money(Line.FXDiscountedPrice)</dd>
+            <dt>Tax@(Line.TaxRate?.Rate is decimal rate ? $" ({rate:0.##}%)" : "")</dt>
+            <dd>@Money(Line.FXTaxToCharge)</dd>
+            <dt>Total <span class="text-muted">(inc tax)</span></dt>
+            <dd>@Money(Line.FXLineTotal)</dd>
+
+            @if ((Line.QuantityOriginalOrdered ?? 0) != 0 && Line.QuantityOriginalOrdered != Line.QuantityOrdered)
+            {
+                <dt>Originally ordered</dt>
+                <dd>@Quantity(Line.QuantityOriginalOrdered)</dd>
+            }
+
+            @if (SerialNumbers.Count > 0)
+            {
+                <dt>@(SerialNumbers.Count == 1 ? "Serial / batch no." : "Serial / batch nos.")</dt>
+                <dd class="line-item-serials">@string.Join(", ", SerialNumbers)</dd>
+            }
+        </dl>
+    </details>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SalesOrderLine Line { get; set; } = default!;
+    [Parameter] public string? Unit { get; set; }
+    [Parameter, EditorRequired] public string CurrencyID { get; set; } = default!;
+
+    private bool HasDiscount => (Line.DiscountedPercentage ?? 0) != 0 && (Line.FXPriceExGst ?? 0) != (Line.FXDiscountedPrice ?? 0);
+
+    private List<string> SerialNumbers => (Line.LineDetails ?? [])
+        .Select(detail => detail.SerialNo)
+        .Where(serialNo => !string.IsNullOrWhiteSpace(serialNo))
+        .Distinct()
+        .ToList();
+
+    private string Money(decimal? value) => Config.FormattedCurrency(value ?? 0, CurrencyID);
+
+    private string Quantity(decimal? value) => (value ?? 0).ToString("N" + (Line.QuantityDecimalPlaces ?? 0));
+}

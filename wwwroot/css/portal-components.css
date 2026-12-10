@@ -1,0 +1,669 @@
+/* Shared portal component styles, built on Fluent design tokens. Loaded after app.css. */
+
+/* ---------- Dialogs (PortalDialog) ---------- */
+.portal-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, .4);
+}
+
+.portal-dialog {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100dvh - 48px);
+    background: var(--colorNeutralBackground1);
+    color: var(--colorNeutralForeground1);
+    border-radius: var(--borderRadiusXLarge, 8px);
+    box-shadow: var(--shadow64);
+}
+
+.portal-dialog-small { max-width: 420px; }
+.portal-dialog-large { max-width: 800px; }
+.portal-dialog-extralarge { max-width: 1100px; }
+
+/* Drawer: a full-height panel on the right, for details beside the page (Size="Drawer") */
+.portal-dialog-backdrop:has(> .portal-dialog-drawer) {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 0;
+}
+
+.portal-dialog-drawer {
+    max-width: 480px;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    animation: portal-drawer-in .18s ease-out;
+}
+
+    .portal-dialog-drawer .portal-dialog-body {
+        flex: 1 1 auto;
+    }
+
+    .portal-dialog-drawer .portal-dialog-footer {
+        border-top: 1px solid var(--colorNeutralStroke2);
+        padding-top: 12px;
+    }
+
+@keyframes portal-drawer-in {
+    from { transform: translateX(24px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-dialog-drawer { animation: none; }
+}
+
+.portal-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 24px 8px;
+}
+
+    .portal-dialog-header h2 {
+        margin: 0;
+        font-size: var(--fontSizeBase500);
+        line-height: var(--lineHeightBase500);
+        font-weight: var(--fontWeightSemibold);
+    }
+
+.portal-dialog-body {
+    padding: 8px 24px 16px;
+    overflow: auto;
+}
+
+    .portal-dialog-body > p:last-child {
+        margin-bottom: 0;
+    }
+
+.portal-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 24px 20px;
+}
+
+/* ---------- Data tables (Grid and JiwaAPIAutoQueryGrid) ---------- */
+.data-table-wrap {
+    overflow-x: auto;
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke2);
+    border-radius: var(--borderRadiusLarge, 8px);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fontSizeBase200);
+    line-height: var(--lineHeightBase200);
+}
+
+    .data-table th {
+        background: var(--colorNeutralBackground2);
+        color: var(--colorNeutralForeground2);
+        font-weight: var(--fontWeightSemibold);
+        text-align: left;
+        white-space: normal;
+        vertical-align: bottom;
+        min-width: 64px;
+        padding: 8px 8px;
+        border-bottom: 1px solid var(--colorNeutralStroke2);
+        user-select: none;
+    }
+
+        .data-table th.sortable {
+            cursor: pointer;
+            padding: 0;
+        }
+
+            .data-table th.sortable:hover {
+                background: var(--colorNeutralBackground2Hover);
+            }
+
+        /* The sortable header's button fills the cell and looks like plain header text */
+        .data-table .th-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+            padding: 8px 12px;
+            font: inherit;
+            color: inherit;
+            text-align: inherit;
+            justify-content: inherit;
+            background: none;
+            border: 0;
+            cursor: pointer;
+        }
+
+        .data-table th.text-end .th-button { justify-content: flex-end; }
+        .data-table th.text-center .th-button { justify-content: center; }
+
+    .data-table td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
+        vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .data-table tbody tr:hover td {
+        background: var(--colorSubtleBackgroundHover);
+    }
+
+    .data-table tbody tr.selected td {
+        background: var(--colorBrandBackground2);
+    }
+
+    .data-table tbody tr.clickable {
+        cursor: pointer;
+    }
+
+    .data-table tfoot td {
+        font-weight: var(--fontWeightSemibold);
+        background: var(--colorNeutralBackground2);
+    }
+
+/* Inputs inside editable table cells */
+.cell-input {
+    width: 100%;
+    min-width: 72px;
+    padding: 4px 8px;
+    font: inherit;
+    color: var(--colorNeutralForeground1);
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke1);
+    border-bottom-color: var(--colorNeutralStrokeAccessible);
+    border-radius: var(--borderRadiusMedium, 4px);
+}
+
+    .cell-input:focus {
+        outline: none;
+        border-bottom: 2px solid var(--colorCompoundBrandStroke, var(--colorBrandStroke1));
+    }
+
+    .cell-input:disabled, .cell-input[readonly] {
+        background: var(--colorNeutralBackgroundDisabled, var(--colorNeutralBackground3));
+        color: var(--colorNeutralForegroundDisabled, var(--colorNeutralForeground3));
+    }
+
+.grid-summary {
+    margin: 0 0 8px;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground2);
+}
+
+    .pager .pager-status {
+        padding: 0 8px;
+    }
+
+/* ---------- JiwaAPIAutoQueryGrid: search, summary/export row, loading and empty states ---------- */
+.grid-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+    .grid-toolbar .grid-search {
+        flex: 1 1 240px;
+        max-width: 360px;
+    }
+
+.grid-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 4px;
+}
+
+    .grid-summary-row .grid-summary {
+        margin: 0;
+    }
+
+/* Export button sits at the right end of the row, with its status message just before it */
+.grid-summary-row .grid-export {
+    margin-left: auto;
+}
+
+.grid-summary-row .grid-export-message + .grid-export {
+    margin-left: 0;
+}
+
+.grid-export-message {
+    margin-left: auto;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+/* Fixed-height slot so the progress bar appearing doesn't shift the table */
+.grid-progress {
+    height: 4px;
+    margin-bottom: 4px;
+    overflow: hidden;
+}
+
+.data-table-wrap.is-busy .data-table tbody {
+    opacity: .55;
+    transition: opacity .15s ease-in;
+}
+
+.data-table tbody tr.skeleton-row:hover td {
+    background: transparent;
+}
+
+.data-table tbody tr.grid-empty-row:hover td {
+    background: transparent;
+}
+
+.grid-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--colorNeutralForeground3);
+}
+
+    .grid-empty p {
+        margin: 0;
+        font-size: var(--fontSizeBase300);
+        line-height: var(--lineHeightBase300);
+    }
+
+/* ---------- Narrow screens: .data-table-cards tables render each row as a card ----------
+   Each <td> carries data-label="Column caption" (set by the server, or by js/data-table.js for custom cell markup)
+   which is shown as the label beside the value. */
+@media (max-width: 640px) {
+    .data-table-wrap:has(> .data-table-cards) {
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .data-table-cards,
+    .data-table-cards tbody,
+    .data-table-cards tr,
+    .data-table-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    /* Header row: hidden (kept for screen readers) unless the grid offers sort/filter chips */
+    .data-table-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .data-table-cards.has-header-chips thead {
+        position: static;
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+        .data-table-cards.has-header-chips thead tr {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .data-table-cards.has-header-chips thead th {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            min-width: 0;
+            padding: 2px 10px;
+            font-size: var(--fontSizeBase100);
+            background: var(--colorNeutralBackground1);
+            border: 1px solid var(--colorNeutralStroke2);
+            border-radius: 999px;
+        }
+
+        .data-table-cards.has-header-chips thead th .th-button {
+            width: auto;
+            padding: 0;
+        }
+
+        .data-table-cards.has-header-chips thead th[data-caption=""],
+        .data-table-cards.has-header-chips thead td {
+            display: none;
+        }
+
+    .data-table-cards tbody tr {
+        margin-bottom: 8px;
+        padding: 4px 12px;
+        background: var(--colorNeutralBackground1);
+        border: 1px solid var(--colorNeutralStroke2);
+        border-radius: var(--borderRadiusLarge, 8px);
+    }
+
+        .data-table-cards tbody tr.selected {
+            background: var(--colorBrandBackground2);
+        }
+
+    .data-table-cards td {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px 12px;
+        min-height: 32px;
+        padding: 6px 0;
+        text-align: right !important;
+        border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
+    }
+
+        .data-table-cards td::before {
+            content: attr(data-label);
+            margin-right: auto;
+            max-width: 45%;
+            text-align: left;
+            color: var(--colorNeutralForeground3);
+            font-weight: var(--fontWeightSemibold);
+        }
+
+        .data-table-cards td[data-label=""]::before {
+            display: none;
+        }
+
+        /* the desktop rule removes borders from the whole last row; in cards only the last field of each card loses it */
+        .data-table-cards tbody tr:last-child td:not(:last-child) {
+            border-bottom: 1px solid var(--colorNeutralStroke3, var(--colorNeutralStroke2));
+        }
+
+        .data-table-cards td:last-child {
+            border-bottom: 0;
+        }
+
+        /* cells with no value add nothing to a card */
+        .data-table-cards td:empty {
+            display: none;
+        }
+
+        /* editable inputs take the space beside the label */
+        .data-table-cards td > .cell-input,
+        .data-table-cards td > select.cell-input {
+            flex: 1 1 140px;
+            width: auto;
+            max-width: 60%;
+        }
+
+    .data-table-cards tbody tr:hover td,
+    .data-table-cards tbody tr.selected td {
+        background: transparent;
+    }
+
+    .data-table-cards tbody tr.grid-empty-row,
+    .data-table-cards tbody tr.skeleton-row {
+        padding: 0 12px;
+    }
+
+    .data-table-cards td.grid-empty-cell {
+        display: block;
+        text-align: center !important;
+    }
+}
+
+/* Status pills, also used in table cell markup built in code */
+.pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    min-height: 20px;
+    border-radius: 999px;
+    font-size: var(--fontSizeBase100);
+    font-weight: var(--fontWeightSemibold);
+    white-space: nowrap;
+    background: var(--colorNeutralBackground3);
+    color: var(--colorNeutralForeground2);
+}
+
+.pill-brand { background: var(--colorBrandBackground2); color: var(--colorBrandForeground2); }
+.pill-success { background: var(--colorPaletteGreenBackground1, #f1faf1); color: var(--colorPaletteGreenForeground1, #0e700e); }
+.pill-warning { background: var(--colorPaletteYellowBackground1, #fefbf4); color: var(--colorPaletteDarkOrangeForeground1, #8a3707); }
+.pill-danger { background: var(--colorPaletteRedBackground1, #fdf3f4); color: var(--colorPaletteRedForeground1, #b10e1c); }
+
+/* ---------- Forms ---------- */
+/* 12-column layout: <div class="form-grid"><div class="span-3">…</div><div class="span-9">…</div></div>.
+   Children without a span class take the full width; all spans stack on narrow screens. */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px 16px;
+    margin-bottom: 16px;
+}
+
+    .form-grid > * { grid-column: span 12; min-width: 0; }
+    .form-grid > .span-1 { grid-column: span 1; }
+    .form-grid > .span-2 { grid-column: span 2; }
+    .form-grid > .span-3 { grid-column: span 3; }
+    .form-grid > .span-4 { grid-column: span 4; }
+    .form-grid > .span-5 { grid-column: span 5; }
+    .form-grid > .span-6 { grid-column: span 6; }
+    .form-grid > .span-8 { grid-column: span 8; }
+    .form-grid > .span-9 { grid-column: span 9; }
+
+@media (max-width: 768px) {
+    .form-grid > [class*="span-"] { grid-column: span 12; }
+}
+
+/* Read-only label/value field: <div><span class="field-label">Name</span><span class="field-value">…</span></div> */
+.field-label {
+    display: block;
+    margin-bottom: 2px;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+.field-value {
+    display: block;
+    min-height: 32px;
+    padding: 5px 0;
+    font-weight: var(--fontWeightSemibold);
+    overflow-wrap: anywhere;
+}
+
+/* Fluent inputs fill their grid cell */
+.form-grid fluent-text-input, .form-grid fluent-textarea, .form-grid fluent-dropdown, .form-grid fluent-field,
+.full-width, .full-width fluent-text-input {
+    width: 100%;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.validation-message {
+    color: var(--colorPaletteRedForeground1, #b10e1c);
+    font-size: var(--fontSizeBase200);
+}
+
+/* Section heading inside a page */
+.section-title {
+    margin: 24px 0 12px;
+    font-size: var(--fontSizeBase400);
+    font-weight: var(--fontWeightSemibold);
+}
+
+/* A short line under a section title, eg what the amounts below are in */
+.section-note {
+    margin: -6px 0 10px;
+    font-size: var(--fontSizeBase200);
+    color: var(--colorNeutralForeground3);
+}
+
+/* Content inside a FluentTab */
+.tab-panel {
+    padding-top: 16px;
+}
+
+/* Two-column master/detail layout (eg: customer list beside the selected customer) */
+.split-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 1000px) {
+    .split-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Native select styled to sit with Fluent inputs (used where FluentSelect would be heavy) */
+.portal-select {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    font: inherit;
+    color: var(--colorNeutralForeground1);
+    background: var(--colorNeutralBackground1);
+    border: 1px solid var(--colorNeutralStroke1);
+    border-bottom-color: var(--colorNeutralStrokeAccessible);
+    border-radius: var(--borderRadiusMedium, 4px);
+}
+
+/* Small utilities kept for markup generated in code */
+.text-end { text-align: right !important; }
+.text-start { text-align: left !important; }
+.text-center { text-align: center !important; }
+.text-muted { color: var(--colorNeutralForeground3) !important; }
+.text-danger { color: var(--colorPaletteRedForeground1, #b10e1c) !important; }
+.text-success { color: var(--colorPaletteGreenForeground1, #0e700e) !important; }
+.nowrap { white-space: nowrap; }
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+input[type="checkbox"], input[type="radio"] { accent-color: var(--colorBrandBackground); width: 16px; height: 16px; }
+
+/* Long tab strips scroll sideways instead of widening the page */
+.fluent-tabs {
+    min-width: 0;
+    max-width: 100%;
+}
+
+fluent-tablist {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.split-layout > * {
+    min-width: 0;
+}
+
+/* ---------- Keyboard focus ----------
+   Fluent components draw their own focus ring; these cover the plain HTML controls used in tables, dialogs and forms. */
+.data-table .th-button:focus-visible,
+.data-table tbody tr[tabindex]:focus-visible,
+.cell-input:focus-visible,
+.portal-select:focus-visible,
+.data-table input[type="checkbox"]:focus-visible,
+.viewing-as-banner a:focus-visible,
+.viewing-as-banner button:focus-visible,
+.user-menu-panel a:focus-visible,
+.user-menu-panel button:focus-visible {
+    outline: 2px solid var(--colorStrokeFocus2);
+    outline-offset: 2px;
+}
+
+/* Rows sit inside a scrolling wrapper, so draw their ring inside the row */
+.data-table tbody tr[tabindex]:focus-visible {
+    outline-offset: -2px;
+}
+
+    .data-table tbody tr[tabindex]:focus-visible td {
+        background: var(--colorSubtleBackgroundHover);
+    }
+
+.data-table .th-button:focus-visible {
+    outline-offset: -2px;
+}
+
+/* The dialog itself takes focus when it opens (so screen readers start inside it); it needs no ring of its own */
+.portal-dialog:focus {
+    outline: none;
+}
+
+/* Skip link (MainLayout): off screen until it gets keyboard focus */
+.skip-link {
+    position: absolute;
+    left: 8px;
+    top: -100px;
+    z-index: 3000;
+    padding: 8px 16px;
+    background: var(--colorNeutralBackground1);
+    color: var(--colorBrandForeground1);
+    font-weight: var(--fontWeightSemibold);
+    border-radius: var(--borderRadiusMedium, 4px);
+    box-shadow: var(--shadow16);
+}
+
+    .skip-link:focus {
+        top: 8px;
+        outline: 2px solid var(--colorStrokeFocus2);
+    }
+
+/* The content area takes focus from the skip link; no ring needed for that */
+#main-content:focus {
+    outline: none;
+}
+
+/* Small currency flag beside a currency code in a table cell */
+.currency-flag {
+    vertical-align: -3px;
+    margin-right: 2px;
+}
+
+/* Sortable headings line up with the 8px cell padding */
+.data-table .th-button {
+    padding-left: 8px;
+    padding-right: 8px;
+}

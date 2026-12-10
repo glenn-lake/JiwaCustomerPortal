@@ -1,164 +1,76 @@
-﻿@inject IColourModeServices ColourModeService
+@implements IDisposable
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+@inject NavigationManager NavigationManager
 
-<div class="top-row ps-3 navbar navbar-@ColourModeService.ColourMode" style="@NavbarStyle">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Jiwa Customer Portal</a>
-    </div>
-</div>
-
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-house-door" viewBox="0 0 16 16">
-                    <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4z" />
-                </svg>
-                Home
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="Downloads" Match="NavLinkMatch.All">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-cloud-download" viewBox="0 0 16 16">
-                    <path d="M4.406 1.342A5.53 5.53 0 0 1 8 0c2.69 0 4.923 2 5.166 4.579C14.758 4.804 16 6.137 16 7.773 16 9.569 14.502 11 12.687 11H10a.5.5 0 0 1 0-1h2.688C13.979 10 15 8.988 15 7.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 2.825 10.328 1 8 1a4.53 4.53 0 0 0-2.941 1.1c-.757.652-1.153 1.438-1.153 2.055v.448l-.445.049C2.064 4.805 1 5.952 1 7.318 1 8.785 2.23 10 3.781 10H6a.5.5 0 0 1 0 1H3.781C1.708 11 0 9.366 0 7.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383" />
-                    <path d="M7.646 15.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 14.293V5.5a.5.5 0 0 0-1 0v8.793l-2.146-2.147a.5.5 0 0 0-.708.708z" />
-                </svg>
-                Downloads
-            </NavLink>
-        </div>        
-
-        @if (WebPortalUserSessionStateContainer.WebPortalUserSession == null)
-        {            
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="User/SignIn">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-lock" viewBox="0 0 16 16">
-                        <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2M5 8h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1" />
-                    </svg>
-                    Sign In
-                </NavLink>
-            </div>
-            }
-        else
-        {
-            @if (WebPortalUserSessionStateContainer.WebPortalUserSession?.DebtorCategory1Description is "Jiwa Solution Provider" or "Jiwa Customer")
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Uploads">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-cloud-download" viewBox="0 0 16 16">
-                            <path d="M4.406 1.342A5.53 5.53 0 0 1 8 0c2.69 0 4.923 2 5.166 4.579C14.758 4.804 16 6.137 16 7.773 16 9.569 14.502 11 12.687 11H10a.5.5 0 0 1 0-1h2.688C13.979 10 15 8.988 15 7.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 2.825 10.328 1 8 1a4.53 4.53 0 0 0-2.941 1.1c-.757.652-1.153 1.438-1.153 2.055v.448l-.445.049C2.064 4.805 1 5.952 1 7.318 1 8.785 2.23 10 3.781 10H6a.5.5 0 0 1 0 1H3.781C1.708 11 0 9.366 0 7.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383" />
-                            <path transform="translate(0 20) scale(1 -1)" d="M7.646 15.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 14.293V5.5a.5.5 0 0 0-1 0v8.793l-2.146-2.147a.5.5 0 0 0-.708.708z" />
-                        </svg>
-                        Uploads
-                    </NavLink>
-                </div>
-            }
-
-            @if (Config.ShowDiagnostics)
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Diagnostics">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
-                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
-                            <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0" />
-                        </svg>
-                        Diagnostics
-                    </NavLink>
-                </div>
-            }
-
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="User/Profile">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" class="bi bi-person" viewBox="0 0 16 16">
-                        <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z" />
-                    </svg>
-                    Profile
-                </NavLink>
-            </div>
-        }
-
-        @if (WebPortalUserSessionStateContainer.WebPortalUserSession != null)
-        {
-            @if (WebPortalUserSessionStateContainer.WebPortalUserSession.AuthProvider != "credentials")
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-lines-fill" viewBox="0 0 16 16">
-                            <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zM11 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1-.5-.5m.5 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1zm2 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1z" />
-                        </svg>
-                        Account
-                    </NavLink>
-                </div>
-            }
-            else
-            {
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Customers">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-lines-fill" viewBox="0 0 16 16">
-                            <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zM11 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1-.5-.5m.5 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1zm2 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1z" />
-                        </svg>
-                        Customers
-                    </NavLink>
-                </div>
-            }
-
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="Licences">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-lines-fill" viewBox="0 0 16 16">
-                        <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zM11 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1-.5-.5m.5 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1zm2 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1z" />
-                    </svg>
-                    Licences
-                </NavLink>
-            </div>
-
-@*             <div class="nav-item px-3">
-                <NavLink class="nav-link" href="Events">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-calendar-event" viewBox="0 0 16 16">
-                        <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/>
-                        <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
-                    </svg>                    
-                    Events
-                </NavLink>
-            </div> *@
-        }
-    </nav>
-</div>
-
-@code
-{
-    private string NavbarStyle
+<FluentNav Id="main-menu" Width="240px">
+    @if (Session == null)
     {
-        get
+        <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Home</FluentNavItem>
+        <FluentNavItem Href="/User/SignIn" Active="@IsActive("User/SignIn")" IconRest="@(new Icons.Regular.Size20.Person())" IconActive="@(new Icons.Filled.Size20.Person())">Sign in</FluentNavItem>
+    }
+    else
+    {
+        <FluentNavItem Href="/" Match="NavLinkMatch.All" Active="@IsActive("")" IconRest="@(new Icons.Regular.Size20.Home())" IconActive="@(new Icons.Filled.Size20.Home())">Dashboard</FluentNavItem>
+
+        @* While viewing as a customer the menu matches what the customer sees; the banner's Change and End lead back to Customers. *@
+        @if (WebPortalUserSessionStateContainer.IsStaff && string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
         {
-            if (ColourModeService.ColourMode != "dark")
-            {
-                return "background-color: #e3f2fd;";
-            }
-            else
-            {
-                return null;
-            }
+            <FluentNavItem Href="/Customers" Active="@IsActiveSection("Customers")" IconRest="@(new Icons.Regular.Size20.PeopleTeam())" IconActive="@(new Icons.Filled.Size20.PeopleTeam())">Customers</FluentNavItem>
+        }
+
+        @* Customers always have these; staff have them while viewing as a customer. *@
+        @if (!WebPortalUserSessionStateContainer.IsStaff || !string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            <FluentNavItem Href="/Orders" Active="@IsActive("Orders")" IconRest="@(new Icons.Regular.Size20.Receipt())" IconActive="@(new Icons.Filled.Size20.Receipt())">Orders</FluentNavItem>
+            <FluentNavItem Href="/Quotes" Active="@IsActive("Quotes")" IconRest="@(new Icons.Regular.Size20.DocumentText())" IconActive="@(new Icons.Filled.Size20.DocumentText())">Quotes</FluentNavItem>
+            <FluentNavItem Href="/Billing" Active="@IsActive("Billing")" IconRest="@(new Icons.Regular.Size20.Money())" IconActive="@(new Icons.Filled.Size20.Money())">Billing</FluentNavItem>
+        }
+
+        <FluentNavItem Href="/Products" Active="@IsActive("Products")" IconRest="@(new Icons.Regular.Size20.Box())" IconActive="@(new Icons.Filled.Size20.Box())">Products</FluentNavItem>
+
+        @if (!WebPortalUserSessionStateContainer.IsStaff || !string.IsNullOrEmpty(WebPortalUserSessionStateContainer.ViewingDebtorID))
+        {
+            <FluentNavItem Href="/Account" Active="@IsActive("Account")" IconRest="@(new Icons.Regular.Size20.Building())" IconActive="@(new Icons.Filled.Size20.Building())">Account</FluentNavItem>
         }
     }
 
-    protected override async Task OnInitializedAsync()    
+    @if (Session != null && Config.ShowDiagnostics)
     {
-        await base.OnInitializedAsync();
-        ColourModeService.OnChange += StateChange;
-        WebPortalUserSessionStateContainer.OnChange += StateChange;
+        <FluentNavItem Href="/Diagnostics" Active="@IsActive("Diagnostics")" IconRest="@(new Icons.Regular.Size20.Info())" IconActive="@(new Icons.Filled.Size20.Info())">Diagnostics</FluentNavItem>
     }
+</FluentNav>
+
+@code {
+    private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
+
+    protected override void OnInitialized()
+    {
+        NavigationManager.LocationChanged += OnLocationChanged;
+        WebPortalUserSessionStateContainer.OnChange += OnSessionChanged;
+    }
+
+    private bool IsActive(string path)
+    {
+        Uri uri = new(NavigationManager.Uri);
+        string currentPath = NavigationManager.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).TrimEnd('/');
+        return string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    // Active for the page and everything under it, eg Customers for /Customers/1001/Quotes.
+    private bool IsActiveSection(string path)
+    {
+        Uri uri = new(NavigationManager.Uri);
+        string currentPath = NavigationManager.ToBaseRelativePath(uri.GetLeftPart(UriPartial.Path)).TrimEnd('/');
+        return string.Equals(currentPath, path, StringComparison.OrdinalIgnoreCase) || currentPath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+    }
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    private void OnSessionChanged() => InvokeAsync(StateHasChanged);
 
     public void Dispose()
     {
-        ColourModeService.OnChange -= StateChange;
-        WebPortalUserSessionStateContainer.OnChange -= StateChange;
-    }
-
-    public void StateChange()
-    {
-        InvokeAsync(StateHasChanged);
+        NavigationManager.LocationChanged -= OnLocationChanged;
+        WebPortalUserSessionStateContainer.OnChange -= OnSessionChanged;
     }
 }
-

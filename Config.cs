@@ -440,7 +440,7 @@ namespace JiwaCustomerPortal
                 .FrameworkName;
         }
 
-        public static string BootStrapVersion { get; set; }
+        public static string FluentUIVersion => typeof(Microsoft.FluentUI.AspNetCore.Components.FluentButton).Assembly.GetName().Version?.ToString(3) ?? "";
     }
 
     public class CustomFieldsToDisplay

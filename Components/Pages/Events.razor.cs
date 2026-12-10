@@ -5,6 +5,8 @@ namespace JiwaCustomerPortal.Components.Pages
 {
     public partial class Events
     {
+        [Microsoft.AspNetCore.Components.Inject] private ILogger<Events> Logger { get; set; } = default!;
+
         // APIRequestInProgress cannot be simply set to true and restored to original state, due to race conditions arising from asynchronous
         // calls - so we use a counter instead, and increment or decrement that - and we look at the APIRequestInProgressCount to determine if a request is currently in progress or not.    
         private int _APIRequestInProgressCount = 0;
@@ -37,15 +39,15 @@ namespace JiwaCustomerPortal.Components.Pages
         {
             await base.OnInitializedAsync();
 
-            if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
+            if (!WebPortalUserSessionStateContainer.IsLoaded)
             {
                 try
                 {
-                    await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
+                    await WebPortalUserSessionStateContainer.LoadAsync();
                 }
                 catch (Exception ex)
                 {
-                    statusMessage = ex.Message;
+                    statusMessage = StatusMessage.TextFor(ex, Logger);
                     return;
                 }
             }
@@ -83,7 +85,7 @@ namespace JiwaCustomerPortal.Components.Pages
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -115,7 +117,7 @@ namespace JiwaCustomerPortal.Components.Pages
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {
@@ -145,7 +147,7 @@ namespace JiwaCustomerPortal.Components.Pages
             }
             catch (Exception ex)
             {
-                statusMessage = ex.Message;
+                statusMessage = StatusMessage.TextFor(ex, Logger);
             }
             finally
             {

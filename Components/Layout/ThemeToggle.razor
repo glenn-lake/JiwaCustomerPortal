@@ -1,0 +1,28 @@
+@inject IThemeService ThemeService
+
+@* Light/dark switch. The choice is saved in this browser only, so each user keeps their own setting. *@
+<FluentButton Appearance="ButtonAppearance.Subtle"
+              IconOnly="true"
+              IconStart="@(isDark ? new Icons.Regular.Size20.WeatherSunny() : new Icons.Regular.Size20.WeatherMoon())"
+              Title="@(isDark ? "Switch to light theme" : "Switch to dark theme")"
+              aria-label="@(isDark ? "Switch to light theme" : "Switch to dark theme")"
+              OnClick="ToggleAsync" />
+
+@code {
+    private bool isDark;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            isDark = await ThemeService.IsDarkModeAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleAsync()
+    {
+        isDark = !isDark;
+        await ThemeService.SetThemeAsync(isDark ? ThemeMode.Dark : ThemeMode.Light);
+    }
+}

@@ -1,105 +1,51 @@
 @page "/User/Profile"
-@attribute [type: RenderModeInteractiveServer]
-@using System.ComponentModel.DataAnnotations
-
-@inject ILogger<Profile> Logger
-@inject NavigationManager NavigationManager
-
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@inject ProtectedLocalStorage ProtectedLocalStore
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
 
-<PageTitle>Profile</PageTitle>
+@* Static page: everything shown comes from the signed-in session, so no live connection is needed. *@
+<BrandedTitle>Profile</BrandedTitle>
 
-<div class="row">
-    <div class="col-md-6">
-        @if (@WebPortalUserSessionStateContainer.WebPortalUserSession != null)
-        {
-            if (@WebPortalUserSessionStateContainer.WebPortalUserSession.AuthProvider != "credentials")
+<PageHeader Title="Profile" Subtitle="Your sign-in details.">
+    <Actions>
+        <FluentAnchorButton Href="/User/ChangePassword" Appearance="ButtonAppearance.Default" IconStart="@(new Icons.Regular.Size20.Key())">Change password</FluentAnchorButton>
+    </Actions>
+</PageHeader>
+
+@if (Session != null)
+{
+    <div class="surface" style="max-width: 720px">
+        <dl class="detail-list">
+            @if (Session.AuthProvider != "credentials")
             {
-                <div class="col-md-9">
-                    <label for="Organisation" class="form-label">Organisation</label>
-                    <input type="text" class="form-control" id="Organisation" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.DebtorName">
-                </div>            
-                <div class="col-md-1">
-                    <label for="Title" class="form-label">Title</label>
-                    <input type="text" class="form-control" id="Title" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.DebtorContactNameTitle">
-                </div>
-                <div class="col-md-6">
-                    <label for="FirstName" class="form-label">First Name</label>
-                    <input type="text" class="form-control" id="FirstName" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.DebtorContactNameFirstName">
-                </div>
-                <div class="col-md-6">
-                    <label for="Surname" class="form-label">Surname</label>
-                    <input type="text" class="form-control" id="Surname" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.DebtorContactNameSurname">
-                </div>
-                <div class="col-md-6">
-                    <label for="Email" class="form-label">Email</label>
-                    <input type="text" class="form-control" id="Email" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.DebtorContactNameEmailAddress">
-                </div>
+                <dt>Organisation</dt>
+                <dd>@Session.DebtorName</dd>
+                <dt>Name</dt>
+                <dd>@($"{Session.DebtorContactNameTitle} {Session.DebtorContactNameFirstName} {Session.DebtorContactNameSurname}".Trim())</dd>
+                <dt>Email</dt>
+                <dd>@Session.DebtorContactNameEmailAddress</dd>
+                <dt>Access</dt>
+                <dd>@(Session.IsAdminRole ? "Administrator" : "User")</dd>
             }
             else
             {
-                <div class="col-md-6">
-                    <label for="Surname" class="form-label">Username</label>
-                    <input type="text" class="form-control" id="Surname" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.JiwaStaffUsername">
-                </div>
-                <div class="col-md-6">
-                    <label for="Email" class="form-label">Email</label>
-                    <input type="text" class="form-control" id="Email" readonly placeholder="@WebPortalUserSessionStateContainer.WebPortalUserSession.JiwaStaffEmailAddress">
-                </div>
+                <dt>Name</dt>
+                <dd>@($"{Session.JiwaStaffFirstname} {Session.JiwaStaffSurname}".Trim())</dd>
+                <dt>Username</dt>
+                <dd>@Session.JiwaStaffUsername</dd>
+                <dt>Email</dt>
+                <dd>@Session.JiwaStaffEmailAddress</dd>
+                <dt>Access</dt>
+                <dd>Staff</dd>
             }
+        </dl>
 
-            <p></p>
-
-            <div class="col-md-6">
-                <button type="submit" class="w-100 btn btn-lg btn-primary" @onclick="ChangePassword">Change Password</button>
-            </div>
-            <p></p>
-            <div class="col-md-6">
-                <button type="submit" class="w-100 btn btn-lg btn-primary" @onclick="SignOut">Sign Out</button>
-            </div>
-        }
+        <form method="post" action="/account/signout" style="margin-top: 16px">
+            <AntiforgeryToken />
+            <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Outline" IconStart="@(new Icons.Regular.Size20.SignOut())">Sign out</FluentButton>
+        </form>
     </div>
-</div>
-
-<StatusMessage Message="@statusMessage" />
+}
 
 @code {
-    private string? statusMessage;
-    
-    protected async override Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
-        
-        if (WebPortalUserSessionStateContainer.ProtectedLocalStore == null)
-        {
-            try
-            {
-                await WebPortalUserSessionStateContainer.SetProtectedLocalStore(ProtectedLocalStore);
-            }
-            catch (Exception ex)
-            {
-                statusMessage = ex.Message;
-                return;
-            }
-        }
-
-        if (WebPortalUserSessionStateContainer.WebPortalUserSession == null)
-        {
-            // not authenticated
-            NavigationManager.NavigateTo($"User/SignIn?returnUrl={NavigationManager.Uri}");
-            return;
-        }
-    }      
-
-    private void ChangePassword()
-    {
-        NavigationManager.NavigateTo($"User/ChangePassword");
-    }
-
-    private void SignOut()
-    {
-        NavigationManager.NavigateTo($"User/SignOut");
-    }
+    private JiwaFinancials.Jiwa.JiwaServiceModel.WebPortalUserSession? Session => WebPortalUserSessionStateContainer.WebPortalUserSession;
 }

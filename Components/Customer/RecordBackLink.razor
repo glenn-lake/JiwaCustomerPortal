@@ -1,0 +1,42 @@
+@inject WebPortalUserSessionStateContainer WebPortalUserSessionStateContainer
+
+@* The way back from a sales order or quote to the list it belongs to. Staff looking at a customer's records get the same
+   breadcrumb as the staff customer pages: Customers (that customer chosen) › their Orders or Quotes. A customer, or staff
+   viewing the portal as this customer, get a link back to their own list. *@
+
+<nav class="staff-customer-breadcrumb" aria-label="Breadcrumb">
+    @if (IsStaffCustomer)
+    {
+        <a href="@StaffCustomerPath.For(AccountNo)">
+            <FluentIcon Value="@(new Icons.Regular.Size16.ArrowLeft())" Color="Color.Custom" CustomColor="currentColor" />
+            Customers
+        </a>
+        <span class="breadcrumb-separator" aria-hidden="true">›</span>
+        <a href="@StaffCustomerPath.For(AccountNo)">@DebtorName</a>
+        <span class="breadcrumb-separator" aria-hidden="true">›</span>
+        <a href="@StaffCustomerPath.For(AccountNo, Page)">@LabelText</a>
+    }
+    else
+    {
+        <a href="@("/" + Page)">
+            <FluentIcon Value="@(new Icons.Regular.Size16.ArrowLeft())" Color="Color.Custom" CustomColor="currentColor" />
+            @LabelText
+        </a>
+    }
+</nav>
+
+@code {
+    [Parameter] public string? DebtorID { get; set; }
+    [Parameter] public string? AccountNo { get; set; }
+    [Parameter] public string? DebtorName { get; set; }
+
+    // The list page this record belongs to, "Orders" or "Quotes", and its label.
+    [Parameter, EditorRequired] public string Page { get; set; } = default!;
+    [Parameter] public string? Label { get; set; }
+
+    private string LabelText => Label ?? Page;
+
+    private bool IsStaffCustomer => WebPortalUserSessionStateContainer.IsStaff
+        && !string.IsNullOrWhiteSpace(AccountNo)
+        && !string.Equals(DebtorID?.Trim(), WebPortalUserSessionStateContainer.ViewingDebtorID?.Trim(), StringComparison.OrdinalIgnoreCase);
+}
