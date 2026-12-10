@@ -22,12 +22,16 @@ public static class CustomerListCells
             case "InvRemitNo":
                 if (item.Description == "Sales Orders")
                 {
-                    markup = $"<td><a href='SalesOrder/{item.SourceID.Trim()}?SnapshotNo={GetSnapshotNoFromInvoiceNoDashDocketNumHeaderHistoryNo(item.InvRemitNo)}'>{System.Net.WebUtility.HtmlEncode(item.InvRemitNo)}</a></td>";
+                    markup = $"<td class='nowrap'><a href='SalesOrder/{item.SourceID.Trim()}?SnapshotNo={GetSnapshotNoFromInvoiceNoDashDocketNumHeaderHistoryNo(item.InvRemitNo)}'>{System.Net.WebUtility.HtmlEncode(item.InvRemitNo)}</a></td>";
                 }
                 else
                 {
-                    markup = $"<td>{System.Net.WebUtility.HtmlEncode(item.InvRemitNo)}</td>";
+                    markup = $"<td class='nowrap'>{System.Net.WebUtility.HtmlEncode(item.InvRemitNo)}</td>";
                 }
+                break;
+
+            case "TranDate":
+                markup = item.TranDate is DateTime tranDate ? $"<td class='text-end nowrap'>{tranDate.ToString(dateFormat)}</td>" : "<td></td>";
                 break;
 
             case "Description":
@@ -52,7 +56,7 @@ public static class CustomerListCells
             case "DueDate":
                 if (item.DebitCredit)
                 {
-                    markup = $"<td class='text-end'>{item.DueDate.Value.ToString(dateFormat)}</td>";
+                    markup = $"<td class='text-end nowrap'>{item.DueDate.Value.ToString(dateFormat)}</td>";
                 }
                 else
                 {
@@ -61,7 +65,7 @@ public static class CustomerListCells
                 break;
 
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td class='nowrap'><img class='currency-flag' src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='24' height='16'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
 
             case "DebitAmountIncTax":
@@ -209,7 +213,7 @@ public static class CustomerListCells
                         }
                         else
                         {
-                            markup = $"<td class='text-end'>{item.DueDate.Value.ToString(dateFormat)}</td>";
+                            markup = $"<td class='text-end nowrap'>{item.DueDate.Value.ToString(dateFormat)}</td>";
                         }
                     }
                 }
@@ -219,7 +223,7 @@ public static class CustomerListCells
                 }
                 break;
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td class='nowrap'><img class='currency-flag' src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='24' height='16'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
         }
 
@@ -251,7 +255,7 @@ public static class CustomerListCells
                 markup = $"<td class='text-end'>{Config.FormattedCurrency(item.FXInvoiceTotalIncTax, item.CurrencyID)}</td>";
                 break;
             case "CurrencyShortName":
-                markup = $"<td><img src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='30' height='20'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
+                markup = $"<td class='nowrap'><img class='currency-flag' src='data:image/png;base64,{Convert.ToBase64String(Config.Currencies[item.CurrencyID].Picture)}' width='24' height='16'> {System.Net.WebUtility.HtmlEncode(item.CurrencyShortName)}</td>";
                 break;
             case "Status":
 
