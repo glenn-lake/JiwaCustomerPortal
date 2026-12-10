@@ -661,3 +661,9 @@ fluent-tablist {
     vertical-align: -3px;
     margin-right: 2px;
 }
+
+/* Sortable headings line up with the 8px cell padding */
+.data-table .th-button {
+    padding-left: 8px;
+    padding-right: 8px;
+}
