@@ -212,20 +212,25 @@
                 errorMessage = "The user identity associated with that email address does not appear to have a password set. You should use the forgot password function to reset it.";
                 return;
             }
-            else
-            {                
+            else if (webServiceException.StatusCode == 401)
+            {
                 errorMessage = webServiceException.Message;
-                if (webServiceException.StatusCode == 401)
+                if (!SignInAsStaffMember)
                 {
-                    if (!SignInAsStaffMember)
-                    {
-                        errorMessage += $"{System.Environment.NewLine}{System.Environment.NewLine}Unauthorized access. Please check your credentials, and ensure a valid licence has been assigned to the user configured for the service.";
-                    }
-                    else
-                    {
-                        errorMessage += $"{System.Environment.NewLine}{System.Environment.NewLine}Unauthorized access. Please check your credentials, and ensure a valid licence has been assigned to the user.";
-                    }
+                    errorMessage += $"{System.Environment.NewLine}{System.Environment.NewLine}Unauthorized access. Please check your credentials, and ensure a valid licence has been assigned to the user configured for the service.";
                 }
+                else
+                {
+                    errorMessage += $"{System.Environment.NewLine}{System.Environment.NewLine}Unauthorized access. Please check your credentials, and ensure a valid licence has been assigned to the user.";
+                }
+                return;
+            }
+            else
+            {
+                // Not a rejected sign-in: the API failed (eg a plugin error). Its message can carry internal detail such
+                // as server file paths, and this page is open to anyone, so log it and show a general message.
+                Logger.LogError(webServiceException, "Sign-in failed with an API error (status {StatusCode}): {ErrorMessage}", webServiceException.StatusCode, webServiceException.ErrorMessage);
+                errorMessage = StatusMessage.SignInUnavailable;
                 return;
             }
         }        
@@ -233,16 +238,10 @@
         {
             hasMultipleUserIdentitiesWithEmailAddress = false;
 
-            if (ex.Message.StartsWith("No connection could be made because the target machine actively refused it."))
-            {
-                errorMessage = $"Could not reach the configured JiwaAPIURL of '{Config.JiwaAPIURL}' {ex.Message}.  Check the URL is correct in appsettings.json, and also verify that '{Config.JiwaAPIURL}' is able to accept requests from this machine.";
-                return;
-            }
-            else
-            {
-                errorMessage = StatusMessage.TextFor(ex, Logger);
-                return;
-            }
+            // Usually the Jiwa API can't be reached. The detail (API address, network error) is for the log, not this page.
+            Logger.LogError(ex, "Sign-in failed: could not call the Jiwa API at {JiwaAPIURL}", Config.JiwaAPIURL);
+            errorMessage = StatusMessage.SignInUnavailable;
+            return;
         }
         finally
         {

@@ -201,7 +201,8 @@
         catch (WebServiceException ex)
         {
             Logger.LogWarning(ex, "Customer integration authentication failed.");
-            message = string.IsNullOrWhiteSpace(ex.ErrorMessage) ? "Authentication failed." : ex.ErrorMessage;
+            // Only a rejected sign-in (401) has a message written for the user; other API errors can carry internal detail.
+            message = ex.StatusCode == 401 && !string.IsNullOrWhiteSpace(ex.ErrorMessage) ? ex.ErrorMessage : StatusMessage.SignInUnavailable;
         }
         catch (Exception ex)
         {
@@ -322,7 +323,8 @@
         {
             Logger.LogWarning(ex, "Staff integration authentication failed.");
             failed = true;
-            message = string.IsNullOrWhiteSpace(ex.ErrorMessage) ? "Authentication failed." : ex.ErrorMessage;
+            // Only a rejected sign-in (401) has a message written for the user; other API errors can carry internal detail.
+            message = ex.StatusCode == 401 && !string.IsNullOrWhiteSpace(ex.ErrorMessage) ? ex.ErrorMessage : StatusMessage.SignInUnavailable;
         }
         catch (Exception ex)
         {
